@@ -4,6 +4,8 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +45,6 @@ import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.util.Log
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -64,6 +65,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -78,7 +80,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.hindimovies.app.data.model.Movie
+import com.hindimovies.app.ui.components.AppAnimatedVisibility
+import com.hindimovies.app.ui.components.MoreLikeThisRow
 import com.hindimovies.app.ui.theme.AccentEmerald
+import kotlinx.coroutines.flow.first
 import com.hindimovies.app.ui.theme.AccentGold
 import com.hindimovies.app.ui.theme.AccentRed
 import com.hindimovies.app.ui.theme.SurfaceBorder
@@ -97,6 +103,8 @@ fun PlayerScreen(
     youtubeId: String,
     movieTitle: String,
     onBackClick: () -> Unit,
+    relatedMovies: List<Movie> = emptyList(),
+    onRelatedMovieClick: (Movie) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -107,6 +115,7 @@ fun PlayerScreen(
 
     var isFullscreen by rememberSaveable { mutableStateOf(false) }
     var hasPlaybackError by rememberSaveable { mutableStateOf(false) }
+    var playbackEnded by rememberSaveable { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(true) }
     var isTimeout by rememberSaveable { mutableStateOf(false) }
     var useDirectEmbed by rememberSaveable { mutableStateOf(false) }
@@ -230,8 +239,21 @@ fun PlayerScreen(
         }
     }
 
+    val portraitChrome = !isFullscreen && !isLandscape
+    val recommendationsScroll = rememberScrollState()
+    LaunchedEffect(playbackEnded, portraitChrome, relatedMovies.size) {
+        if (playbackEnded && portraitChrome && relatedMovies.isNotEmpty()) {
+            // Content that already fits has maxValue 0; don't wait forever.
+            val max = kotlinx.coroutines.withTimeoutOrNull(1500) {
+                snapshotFlow { recommendationsScroll.maxValue }.first { it > 0 }
+            }
+            if (max != null) recommendationsScroll.animateScrollTo(max)
+        }
+    }
+
     LaunchedEffect(youtubeId) {
         hasPlaybackError = false
+        playbackEnded = false
         isTimeout = false
         isLoading = true
     }
@@ -465,9 +487,15 @@ fun PlayerScreen(
                                             state: PlayerConstants.PlayerState
                                         ) {
                                             Log.d("PlayerScreen", "YouTubePlayer onStateChange: $state")
+                                            if (state == PlayerConstants.PlayerState.ENDED) {
+                                                playbackEnded = true
+                                            } else if (state == PlayerConstants.PlayerState.PLAYING) {
+                                                playbackEnded = false
+                                            }
                                             if (state == PlayerConstants.PlayerState.PLAYING ||
                                                 state == PlayerConstants.PlayerState.PAUSED ||
-                                                state == PlayerConstants.PlayerState.VIDEO_CUED
+                                                state == PlayerConstants.PlayerState.VIDEO_CUED ||
+                                                state == PlayerConstants.PlayerState.ENDED
                                             ) {
                                                 isLoading = false
                                                 isTimeout = false
@@ -529,7 +557,7 @@ fun PlayerScreen(
                     )
                 }
 
-                AnimatedVisibility(
+                AppAnimatedVisibility(
                     visible = isLoading,
                     enter = fadeIn(animationSpec = tween(200)),
                     exit = fadeOut(animationSpec = tween(200))
@@ -630,7 +658,15 @@ fun PlayerScreen(
         }
 
         if (!isFullscreen && !isLandscape) {
-            // Compliance & Fallback Controls
+            // Compliance controls, YouTube deep link, and the next-pick row.
+            // Scrollable so a short phone can reach recommendations without
+            // covering the player or dropping the YouTube link.
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(recommendationsScroll)
+            ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -704,6 +740,21 @@ fun PlayerScreen(
                         fontWeight = FontWeight.Bold
                     )
                 }
+            }
+
+            if (relatedMovies.isNotEmpty()) {
+                MoreLikeThisRow(
+                    movies = relatedMovies,
+                    onMovieClick = onRelatedMovieClick,
+                    title = if (playbackEnded) "Up next" else "More Like This",
+                    subtitle = if (playbackEnded) {
+                        "You finished this one. Try another."
+                    } else {
+                        null
+                    },
+                    modifier = Modifier.padding(bottom = 24.dp)
+                )
+            }
             }
         }
     }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.launch
 data class HomeUiState(
     val featuredMovies: List<Movie> = emptyList(),
     val featuredWatchlistIds: Set<String> = emptySet(),
+    val newThisWeek: List<Movie> = emptyList(),
     val categories: Map<String, List<Movie>> = emptyMap(),
     val isLoading: Boolean = true
 )
@@ -30,10 +31,12 @@ class HomeViewModel(private val repository: MovieRepository) : ViewModel() {
     private fun loadHomeData() {
         viewModelScope.launch {
             val featured = repository.getFeaturedMovies()
+            val newThisWeek = repository.getNewThisWeek()
             val grouped = repository.getMoviesGroupedByCategory()
 
             _uiState.value = _uiState.value.copy(
                 featuredMovies = featured,
+                newThisWeek = newThisWeek,
                 categories = grouped,
                 isLoading = false
             )

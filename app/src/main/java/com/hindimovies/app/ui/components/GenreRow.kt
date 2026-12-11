@@ -62,7 +62,7 @@ fun GenreRow(
                 MovieCard(
                     movie = movie,
                     onMovieClick = onMovieClick,
-                    modifier = Modifier.animateItem()
+                    modifier = animateItem()
                 )
             }
         }

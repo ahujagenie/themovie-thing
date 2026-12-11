@@ -45,8 +45,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hindimovies.app.data.model.Movie
 import com.hindimovies.app.ui.components.AdBannerSlot
+import com.hindimovies.app.ui.components.animateItem
 import com.hindimovies.app.ui.components.GenreRow
 import com.hindimovies.app.ui.components.HeroCarousel
+import com.hindimovies.app.ui.components.NewThisWeekRow
 import com.hindimovies.app.ui.theme.AccentEmerald
 import com.hindimovies.app.ui.theme.AccentRed
 import com.hindimovies.app.ui.theme.BackgroundDark
@@ -175,6 +177,20 @@ fun HomeScreen(
             }
         }
 
+        // Fresh picks, directly under the hero and above the genre rows.
+        // Hidden when config.newThisWeekIds is absent or none of the ids resolve.
+        if (uiState.newThisWeek.isNotEmpty()) {
+            item(key = "new_this_week") {
+                NewThisWeekRow(
+                    movies = uiState.newThisWeek,
+                    onMovieClick = onMovieClick,
+                    modifier = Modifier
+                        .padding(top = 8.dp, bottom = 6.dp)
+                        .then(animateItem())
+                )
+            }
+        }
+
         // Official Channel Attribution Info Banner (Play Store Transparency)
         item {
             Row(
@@ -218,7 +234,7 @@ fun HomeScreen(
                     onMovieClick = onMovieClick,
                     modifier = Modifier
                         .padding(vertical = 10.dp)
-                        .animateItem()
+                        .then(animateItem())
                 )
             }
         }

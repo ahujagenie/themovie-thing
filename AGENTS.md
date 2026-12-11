@@ -64,6 +64,8 @@ Channels turn embedding off or privatize videos after they are added. Cinekorn's
 
 Re-verify a title before placing it in the carousel. Missing ids are skipped. If none resolve, the app falls back to `isFeatured`, then to the first catalog entries, and the home hero changes silently.
 
+`config.newThisWeekIds` is the Home row directly under the hero (up to 12, in that order). It is optional. Older catalogs omit it: the row stays hidden. Older installs decode with `ignoreUnknownKeys` (set since the first release), so the key does not break their fetch of this file. Skip ids that are not in `movies`. Rotate the row by editing the list in both JSON files; no Play release is required once the row's UI is installed. Re-verify a title before adding it here, the same way as the hero. The current list is twelve December 7 additions that remained after the December 11 removal (RKD, Goldmines, and Hum Kisise Kum Nahin).
+
 `category` must match `config.categoryOrder` exactly, emoji included:
 
 - `🔥 South Action (Hindi Dubbed)`

@@ -39,7 +39,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -52,7 +51,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hindimovies.app.data.model.Movie
+import com.hindimovies.app.ui.components.AppAnimatedVisibility
 import com.hindimovies.app.ui.components.MovieCard
+import com.hindimovies.app.ui.components.animateItem
 import com.hindimovies.app.ui.theme.AccentRed
 import com.hindimovies.app.ui.theme.BackgroundDark
 import com.hindimovies.app.ui.theme.SurfaceBorder
@@ -203,7 +204,7 @@ fun SearchScreen(
                     val emptyEnter = remember {
                         MutableTransitionState(false).apply { targetState = true }
                     }
-                    AnimatedVisibility(
+                    AppAnimatedVisibility(
                         visibleState = emptyEnter,
                         enter = fadeIn(
                             animationSpec = tween(300, easing = LinearOutSlowInEasing)
@@ -266,7 +267,7 @@ fun SearchScreen(
                         movie = movie,
                         onMovieClick = onMovieClick,
                         cardWidth = null,
-                        modifier = Modifier.animateItem()
+                        modifier = animateItem()
                     )
                 }
             }

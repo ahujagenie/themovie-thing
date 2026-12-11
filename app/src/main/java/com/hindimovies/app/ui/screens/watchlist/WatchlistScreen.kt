@@ -32,7 +32,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -53,7 +52,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hindimovies.app.data.model.Movie
+import com.hindimovies.app.ui.components.AppAnimatedVisibility
 import com.hindimovies.app.ui.components.MoviePosterImage
+import com.hindimovies.app.ui.components.animateItem
 import com.hindimovies.app.ui.components.pressScale
 import com.hindimovies.app.ui.theme.AccentRed
 import com.hindimovies.app.ui.theme.BackgroundDark
@@ -107,7 +108,7 @@ fun WatchlistScreen(
                 val emptyEnter = remember {
                     MutableTransitionState(false).apply { targetState = true }
                 }
-                AnimatedVisibility(
+                AppAnimatedVisibility(
                     visibleState = emptyEnter,
                     enter = fadeIn(
                         animationSpec = tween(300, easing = LinearOutSlowInEasing)
@@ -152,7 +153,7 @@ fun WatchlistScreen(
                         movie = movie,
                         onMovieClick = onMovieClick,
                         onRemoveClick = { viewModel.removeFromWatchlist(movie) },
-                        modifier = Modifier.animateItem()
+                        modifier = animateItem()
                     )
                 }
             }
