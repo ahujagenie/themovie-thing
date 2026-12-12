@@ -26,3 +26,7 @@
 -keep class com.hindimovies.app.data.model.** { *; }
 -keep class com.hindimovies.app.data.local.** { *; }
 
+# play:review-ktx references a Play Services nullness annotation that is not on the
+# app classpath. The annotation is compile-only; R8 can drop the reference.
+-dontwarn com.google.android.gms.common.annotation.NoNullnessRewrite
+
