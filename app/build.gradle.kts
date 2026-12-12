@@ -97,6 +97,10 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.coroutines.android)
 
+    // Play In-App Review (native ReviewManager flow only; no custom rating UI)
+    implementation(libs.play.review)
+    implementation(libs.play.review.ktx)
+
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)
