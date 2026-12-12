@@ -59,6 +59,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,7 +81,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.hindimovies.app.MoviesApplication
 import com.hindimovies.app.data.model.Movie
+import com.hindimovies.app.review.WatchSessionViewModel
 import com.hindimovies.app.ui.components.AppAnimatedVisibility
 import com.hindimovies.app.ui.components.MoreLikeThisRow
 import com.hindimovies.app.ui.theme.AccentEmerald
@@ -110,6 +113,24 @@ fun PlayerScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val activity = remember(context) { context.findActivity() }
+    val watchSession: WatchSessionViewModel = viewModel(
+        factory = WatchSessionViewModel.Factory(
+            (context.applicationContext as MoviesApplication).reviewController
+        )
+    )
+    // Bank watch time if the process dies in the background. Does not pause
+    // playback; the player and WebView already pause on ON_PAUSE / ON_STOP.
+    DisposableEffect(lifecycleOwner, watchSession) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                watchSession.checkpoint()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
@@ -446,6 +467,7 @@ fun PlayerScreen(
                         youtubeId = youtubeId,
                         isFullscreen = isFullscreen,
                         modifier = Modifier.fillMaxSize(),
+                        onPlaybackFailed = { watchSession.onPlaybackError() },
                         onLoaded = {
                             isLoading = false
                         },
@@ -478,6 +500,7 @@ fun PlayerScreen(
                                                 youTubePlayer.loadVideo(initialId, 0f)
                                             } catch (e: Exception) {
                                                 Log.e("PlayerScreen", "loadVideo failed, falling back to web", e)
+                                                watchSession.onPlaybackError()
                                                 useDirectEmbed = true
                                             }
                                         }
@@ -487,6 +510,13 @@ fun PlayerScreen(
                                             state: PlayerConstants.PlayerState
                                         ) {
                                             Log.d("PlayerScreen", "YouTubePlayer onStateChange: $state")
+                                            when (state) {
+                                                PlayerConstants.PlayerState.PLAYING ->
+                                                    watchSession.onPlaying()
+                                                PlayerConstants.PlayerState.ENDED ->
+                                                    watchSession.onMovieFinished()
+                                                else -> watchSession.onNotPlaying()
+                                            }
                                             if (state == PlayerConstants.PlayerState.ENDED) {
                                                 playbackEnded = true
                                             } else if (state == PlayerConstants.PlayerState.PLAYING) {
@@ -506,6 +536,7 @@ fun PlayerScreen(
                                             youTubePlayer: YouTubePlayer,
                                             error: PlayerConstants.PlayerError
                                         ) {
+                                            watchSession.onPlaybackError()
                                             if (error == PlayerConstants.PlayerError.VIDEO_NOT_PLAYABLE_IN_EMBEDDED_PLAYER) {
                                                 Log.e("PlayerScreen", "Embedding restricted by channel for: $initialId, showing fallback banner")
                                                 isLoading = false
@@ -536,6 +567,7 @@ fun PlayerScreen(
                                     player.loadVideo(safeId, 0f)
                                 } catch (e: Exception) {
                                     Log.e("PlayerScreen", "loadVideo on update failed, falling back to web", e)
+                                    watchSession.onPlaybackError()
                                     useDirectEmbed = true
                                 }
                             }
@@ -745,7 +777,12 @@ fun PlayerScreen(
             if (relatedMovies.isNotEmpty()) {
                 MoreLikeThisRow(
                     movies = relatedMovies,
-                    onMovieClick = onRelatedMovieClick,
+                    onMovieClick = { movie ->
+                        // Leave for another title without covering that screen
+                        // with the Play review sheet. Watch time is still saved.
+                        watchSession.suppressPromptForHandoff()
+                        onRelatedMovieClick(movie)
+                    },
                     title = if (playbackEnded) "Up next" else "More Like This",
                     subtitle = if (playbackEnded) {
                         "You finished this one. Try another."
@@ -767,6 +804,7 @@ private fun DirectYouTubeWebView(
     isFullscreen: Boolean,
     modifier: Modifier = Modifier,
     onLoaded: () -> Unit = {},
+    onPlaybackFailed: () -> Unit = {},
     onToggleFullscreen: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -795,6 +833,7 @@ private fun DirectYouTubeWebView(
     // (the AndroidView factory captures once and would otherwise go stale).
     val currentIsFullscreen by rememberUpdatedState(isFullscreen)
     val currentOnToggle by rememberUpdatedState(onToggleFullscreen)
+    val currentOnPlaybackFailed by rememberUpdatedState(onPlaybackFailed)
 
     // Snapshot refs BEFORE clearing so re-entrant calls (e.g. onHide triggered
     // by onCustomViewHidden) become no-ops instead of recursing.
@@ -1024,6 +1063,7 @@ private fun DirectYouTubeWebView(
                                 "WebView main-frame error for: $initialId " +
                                     "code=${error?.errorCode} desc=${error?.description}"
                             )
+                            currentOnPlaybackFailed()
                         }
                     }
 

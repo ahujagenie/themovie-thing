@@ -6,6 +6,9 @@ import coil.ImageLoaderFactory
 import coil.disk.DiskCache
 import coil.memory.MemoryCache
 import com.hindimovies.app.data.repository.MovieRepository
+import com.hindimovies.app.review.InAppReviewController
+import com.hindimovies.app.review.PlayReviewFlowLauncher
+import com.hindimovies.app.review.SharedPrefsReviewPromptStore
 import okhttp3.OkHttpClient
 
 class MoviesApplication : Application(), ImageLoaderFactory {
@@ -13,9 +16,26 @@ class MoviesApplication : Application(), ImageLoaderFactory {
     lateinit var movieRepository: MovieRepository
         private set
 
+    lateinit var reviewController: InAppReviewController
+        private set
+
+    lateinit var playReviewLauncher: PlayReviewFlowLauncher
+        private set
+
     override fun onCreate() {
         super.onCreate()
         movieRepository = MovieRepository(this)
+        playReviewLauncher = PlayReviewFlowLauncher(this)
+        reviewController = InAppReviewController(
+            store = SharedPrefsReviewPromptStore(this),
+            launcher = playReviewLauncher,
+        )
+        // First process start is launch 1. The review policy waits for a later
+        // cold start, so a movie watched immediately after install does not ask.
+        try {
+            reviewController.recordLaunch()
+        } catch (_: Throwable) {
+        }
     }
 
     override fun newImageLoader(): ImageLoader {

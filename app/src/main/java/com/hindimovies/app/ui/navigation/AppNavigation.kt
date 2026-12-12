@@ -20,6 +20,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -84,6 +85,13 @@ fun AppNavigation(
     val isPlayerRoute = currentRoute?.startsWith("player") == true
 
     val context = LocalContext.current
+    DisposableEffect(context) {
+        val act = context.findActivity()
+        if (act != null) app.playReviewLauncher.attach(act)
+        onDispose {
+            if (act != null) app.playReviewLauncher.detach(act)
+        }
+    }
     LaunchedEffect(isPlayerRoute) {
         if (!isPlayerRoute) {
             val act = context.findActivity()
