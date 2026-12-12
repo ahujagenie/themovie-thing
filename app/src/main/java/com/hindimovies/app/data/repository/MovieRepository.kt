@@ -6,7 +6,9 @@ import com.hindimovies.app.data.local.AppDatabase
 import com.hindimovies.app.data.local.WatchlistEntity
 import com.hindimovies.app.data.model.Movie
 import com.hindimovies.app.data.model.MovieCatalog
+import com.hindimovies.app.data.model.MovieRecommendations
 import com.hindimovies.app.data.model.MovieSearch
+import com.hindimovies.app.data.model.NewThisWeek
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -187,6 +189,14 @@ class MovieRepository(private val context: Context) {
     }
 
     /**
+     * Home row under the hero. Driven by `config.newThisWeekIds`.
+     * Empty when the key is absent, blank, or none of the ids are in the catalog.
+     */
+    suspend fun getNewThisWeek(limit: Int = NewThisWeek.MAX_COUNT): List<Movie> {
+        return NewThisWeek.resolve(getCatalog(), limit)
+    }
+
+    /**
      * Groups movies by category, respecting the curated category order from config.
      */
     suspend fun getMoviesGroupedByCategory(): Map<String, List<Movie>> {
@@ -217,10 +227,24 @@ class MovieRepository(private val context: Context) {
         return getAllMovies().find { it.id == movieId }
     }
 
-    suspend fun getRelatedMovies(movie: Movie, limit: Int = 4): List<Movie> {
-        return getAllMovies()
-            .filter { it.id != movie.id && (it.category == movie.category || it.channel == movie.channel) }
-            .take(limit)
+    suspend fun getMovieByYoutubeId(youtubeId: String): Movie? {
+        if (youtubeId.isBlank()) return null
+        return getAllMovies().find { it.youtubeId == youtubeId }
+    }
+
+    /**
+     * 6–8 "More Like This" picks. Ranking is local (category, cast, era, rating)
+     * and always fills from the rest of the catalog when the strong matches
+     * run short, so the row does not dead-end.
+     */
+    suspend fun getRelatedMovies(
+        movie: Movie,
+        limit: Int = MovieRecommendations.DEFAULT_LIMIT
+    ): List<Movie> {
+        val movies = getAllMovies()
+        return withContext(Dispatchers.Default) {
+            MovieRecommendations.rank(movie, movies, limit)
+        }
     }
 
     suspend fun searchMovies(query: String): List<Movie> {

@@ -21,6 +21,7 @@ import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +43,8 @@ import com.hindimovies.app.ui.screens.detail.DetailScreen
 import com.hindimovies.app.ui.screens.detail.DetailViewModel
 import com.hindimovies.app.ui.screens.home.HomeScreen
 import com.hindimovies.app.ui.screens.home.HomeViewModel
+import com.hindimovies.app.data.model.Movie
+import com.hindimovies.app.ui.screens.player.PlayerRecommendationsViewModel
 import com.hindimovies.app.ui.screens.player.PlayerScreen
 import com.hindimovies.app.ui.screens.search.SearchScreen
 import com.hindimovies.app.ui.screens.search.SearchViewModel
@@ -94,6 +97,23 @@ fun AppNavigation(
                     controller.show(WindowInsetsCompat.Type.systemBars())
                 }
             } catch (_: Exception) { }
+        }
+    }
+
+    // Recommendation taps replace the movie the user is leaving. Pushing
+    // another detail (or leaving the finished player under it) builds a
+    // back stack of the same screen and restores a stale player.
+    fun openRecommendedMovie(movie: Movie) {
+        val route = Screen.Detail.createRoute(movie.id)
+        if (navController.currentDestination?.route?.startsWith("player") == true) {
+            navController.popBackStack()
+        }
+        val onDetail = navController.currentDestination?.route == Screen.Detail.route
+        navController.navigate(route) {
+            if (onDetail) {
+                popUpTo(Screen.Detail.route) { inclusive = true }
+            }
+            launchSingleTop = true
         }
     }
 
@@ -234,6 +254,7 @@ fun AppNavigation(
             ) { backStackEntry ->
                 val movieId = backStackEntry.arguments?.getString("movieId").orEmpty()
                 val detailViewModel: DetailViewModel = viewModel(
+                    key = movieId,
                     factory = DetailViewModel.Factory(movieId, repository)
                 )
                 DetailScreen(
@@ -243,7 +264,7 @@ fun AppNavigation(
                         navController.navigate(Screen.Player.createRoute(movie.youtubeId, movie.title))
                     },
                     onRelatedMovieClick = { relatedMovie ->
-                        navController.navigate(Screen.Detail.createRoute(relatedMovie.id))
+                        openRecommendedMovie(relatedMovie)
                     }
                 )
             }
@@ -267,9 +288,18 @@ fun AppNavigation(
             ) { backStackEntry ->
                 val youtubeId = backStackEntry.arguments?.getString("youtubeId").orEmpty()
                 val movieTitle = backStackEntry.arguments?.getString("movieTitle").orEmpty()
+                val recommendationsViewModel: PlayerRecommendationsViewModel = viewModel(
+                    key = youtubeId,
+                    factory = PlayerRecommendationsViewModel.Factory(youtubeId, repository)
+                )
+                val relatedMovies by recommendationsViewModel.relatedMovies.collectAsState()
                 PlayerScreen(
                     youtubeId = youtubeId,
                     movieTitle = android.net.Uri.decode(movieTitle),
+                    relatedMovies = relatedMovies,
+                    onRelatedMovieClick = { relatedMovie ->
+                        openRecommendedMovie(relatedMovie)
+                    },
                     onBackClick = { navController.popBackStack() }
                 )
             }

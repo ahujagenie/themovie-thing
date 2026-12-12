@@ -8,10 +8,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -22,8 +20,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -53,7 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hindimovies.app.data.model.Movie
 import com.hindimovies.app.ui.components.CinematicWatchButton
-import com.hindimovies.app.ui.components.MovieCard
+import com.hindimovies.app.ui.components.MoreLikeThisRow
 import com.hindimovies.app.ui.components.MoviePosterImage
 import com.hindimovies.app.ui.theme.AccentEmerald
 import com.hindimovies.app.ui.theme.AccentGold
@@ -324,36 +320,17 @@ fun DetailScreen(
                     lineHeight = 22.sp
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // More Like This
-                if (uiState.relatedMovies.isNotEmpty()) {
-                    Text(
-                        text = "More Like This",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = TextPrimary
-                    )
-                    Spacer(modifier = Modifier.height(10.dp))
-                }
+                Spacer(modifier = Modifier.height(8.dp))
             }
         }
 
-        // Related Movies Horizontal Carousel
         if (uiState.relatedMovies.isNotEmpty()) {
-            item {
-                LazyRow(
-                    contentPadding = PaddingValues(horizontal = 16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(uiState.relatedMovies, key = { it.id }) { related ->
-                        MovieCard(
-                            movie = related,
-                            onMovieClick = onRelatedMovieClick,
-                            modifier = Modifier.animateItem()
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(30.dp))
+            item(key = "more_like_this") {
+                MoreLikeThisRow(
+                    movies = uiState.relatedMovies,
+                    onMovieClick = onRelatedMovieClick,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 30.dp)
+                )
             }
         }
     }

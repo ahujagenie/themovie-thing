@@ -19,6 +19,8 @@ The default player is `android-youtube-player` 12.1.1, which wraps the YouTube I
 - **Zero friction:** No account, signup, or login.
 - **Cinematic dark theme:** Obsidian black and crimson red, Jetpack Compose Material 3.
 - **Hero carousel:** Up to five featured titles from `config.featuredMovieIds`, with rating, source channel, "Watch Movie", and "+ Watchlist".
+- **New This Week:** A row directly under the hero. Ids come from `config.newThisWeekIds` (about 8–12). See [Rotate New This Week](#rotate-new-this-week).
+- **More Like This:** On the movie detail screen, and on the player in portrait, a row of related titles ranked on device from category, cast, year, and rating. No extra catalog field.
 - **Category rows:** Horizontal carousels for South Action, Comedy Dhamaka, Family & Romance, 90s Thrillers, and Vintage Classics. Row order is `config.categoryOrder`. Order inside a row is the order of those titles in `movies.json`.
 - **Posters:** Custom `posterUrl` when the entry has one, otherwise the YouTube `hqdefault.jpg` thumbnail (`https://img.youtube.com/vi/<id>/hqdefault.jpg`). If that image fails, the card shows a local placeholder.
 - **Local watchlist (Room):** Saved on the device only. Nothing is uploaded.
@@ -132,6 +134,16 @@ The hero carousel reads `config.featuredMovieIds` (five titles). Every id has to
 5. `nh_khud_daar_1982` — Khud-Daar
 
 Re-run the embed check below before swapping any of them. If none of the configured ids resolve, the app falls through to entries flagged `isFeatured`, then to the first movies in the file, so a typo silently changes the home screen. Also re-check the first titles of each category row. On December 11, eight broken videos sat inside the first ten of a row (Vintage Classics, Comedy, Family & Romance, and 90s Action). They have been removed. New additions at the front of a row need the same check.
+
+### Rotate New This Week
+
+`config.newThisWeekIds` is an ordered list of movie `id` values that already exist in `movies`. The Home screen shows that list, in that order, in a row directly under the hero and above the genre rows. To rotate the week, edit the list in both catalog files and keep them byte-identical. Do not add a movie here that has not passed the embed checks below.
+
+- The row shows at most 12 ids. Unknown ids are skipped. Duplicate ids are skipped.
+- If the key is missing, empty, or none of the ids resolve, the row is hidden. The rest of Home is unchanged.
+- Installed builds from before this row ignore the key. `MovieRepository` decodes with `ignoreUnknownKeys`, and that has been true since the first release, so a live `movies.json` that contains `newThisWeekIds` still loads on those builds.
+- Changing the list does not need a Play release once a build that draws the row is installed. The row UI itself ships with the app update.
+- "More Like This" is not a catalog field. Detail and the portrait player rank it on device from category, overlapping `starring` names, year, and rating, then fill from the rest of the catalog so the row is not empty.
 
 ### Verify embeddability before adding a movie
 

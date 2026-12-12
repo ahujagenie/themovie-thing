@@ -13,7 +13,16 @@ data class MovieCatalog(
 data class CatalogConfig(
     val featuredMovieId: String? = null,
     val featuredMovieIds: List<String> = emptyList(),
-    val categoryOrder: List<String> = emptyList()
+    val categoryOrder: List<String> = emptyList(),
+    /**
+     * Ordered movie ids for the Home "New This Week" row.
+     *
+     * Older catalogs omit this key: it defaults to empty and the row stays hidden.
+     * The catalog parser uses `ignoreUnknownKeys` (since the first release), so
+     * older installs skip this key instead of failing the whole file.
+     * Ids that are not in [MovieCatalog.movies] are skipped.
+     */
+    val newThisWeekIds: List<String> = emptyList()
 )
 
 @Serializable
