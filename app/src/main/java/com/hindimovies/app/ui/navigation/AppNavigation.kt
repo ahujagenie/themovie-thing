@@ -92,6 +92,18 @@ fun AppNavigation(
             if (act != null) app.playReviewLauncher.detach(act)
         }
     }
+    LaunchedEffect(Unit) {
+        val pendingMovieId = com.hindimovies.app.growth.InstallReferrerManager(context)
+            .consumePendingMovieId()
+        if (!pendingMovieId.isNullOrBlank() &&
+            navController.currentDestination?.route == Screen.Home.route &&
+            repository.getMovieById(pendingMovieId) != null
+        ) {
+            navController.navigate(Screen.Detail.createRoute(pendingMovieId)) {
+                launchSingleTop = true
+            }
+        }
+    }
     LaunchedEffect(isPlayerRoute) {
         if (!isPlayerRoute) {
             val act = context.findActivity()

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,10 +45,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hindimovies.app.data.model.Movie
+import com.hindimovies.app.growth.MovieShareHelper
 import com.hindimovies.app.ui.components.CinematicWatchButton
 import com.hindimovies.app.ui.components.MoreLikeThisRow
 import com.hindimovies.app.ui.components.MoviePosterImage
@@ -143,6 +146,25 @@ fun DetailScreen(
                         imageVector = Icons.Default.ArrowBack,
                         contentDescription = "Back",
                         tint = Color.White
+                    )
+                }
+
+                // Share Button
+                val context = LocalContext.current
+                IconButton(
+                    onClick = { MovieShareHelper.shareMovie(context, movie) },
+                    modifier = Modifier
+                        .padding(16.dp)
+                        .size(44.dp)
+                        .align(Alignment.TopEnd)
+                        .background(Color.Black.copy(alpha = 0.65f), CircleShape)
+                        .border(1.dp, SurfaceBorder, CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Share,
+                        contentDescription = "Share Movie",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
 

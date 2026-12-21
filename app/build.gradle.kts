@@ -101,6 +101,9 @@ dependencies {
     implementation(libs.play.review)
     implementation(libs.play.review.ktx)
 
+    // Play Install Referrer (deferred deep linking from shared Play Store links)
+    implementation(libs.play.install.referrer)
+
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)
