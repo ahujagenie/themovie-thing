@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.displayCutoutPadding
+import android.widget.Toast
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -362,6 +364,7 @@ fun PlayerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.Black.copy(alpha = 0.95f))
+                    .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -408,6 +411,7 @@ fun PlayerScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(Color.Black.copy(alpha = 0.95f))
+                    .statusBarsPadding()
                     .padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -673,13 +677,7 @@ fun PlayerScreen(
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     Button(
-                        onClick = {
-                            val intent = Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://www.youtube.com/watch?v=$youtubeId")
-                            )
-                            context.startActivity(intent)
-                        },
+                        onClick = { openYouTubeWatchUrl(context, youtubeId) },
                         colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
                         shape = RoundedCornerShape(8.dp)
                     ) {
@@ -697,6 +695,7 @@ fun PlayerScreen(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .navigationBarsPadding()
                     .verticalScroll(recommendationsScroll)
             ) {
             Column(
@@ -747,13 +746,7 @@ fun PlayerScreen(
 
                 // Primary 1-Tap Play Action (Bypasses Studio Embedding Restrictions)
                 Button(
-                    onClick = {
-                        val intent = Intent(
-                            Intent.ACTION_VIEW,
-                            Uri.parse("https://www.youtube.com/watch?v=$youtubeId")
-                        )
-                        context.startActivity(intent)
-                    },
+                    onClick = { openYouTubeWatchUrl(context, youtubeId) },
                     colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -1222,6 +1215,19 @@ private fun isDeviceOnline(context: android.content.Context): Boolean {
     val network = connectivityManager?.activeNetwork ?: return false
     val capabilities = connectivityManager.getNetworkCapabilities(network) ?: return false
     return capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET)
+}
+
+private fun openYouTubeWatchUrl(context: android.content.Context, youtubeId: String) {
+    val safeId = sanitizeYoutubeId(youtubeId).ifBlank { youtubeId.trim() }
+    val intent = Intent(
+        Intent.ACTION_VIEW,
+        Uri.parse("https://www.youtube.com/watch?v=$safeId")
+    )
+    try {
+        context.startActivity(intent)
+    } catch (_: Exception) {
+        Toast.makeText(context, "Unable to open YouTube", Toast.LENGTH_SHORT).show()
+    }
 }
 
 private fun android.content.Context.findActivity(): Activity? {

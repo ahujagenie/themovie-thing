@@ -125,6 +125,16 @@ fun AppNavigation(
         }
     }
 
+    fun navigateToTab(route: String) {
+        navController.navigate(route) {
+            popUpTo(navController.graph.findStartDestination().id) {
+                saveState = true
+            }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
     Scaffold(
         modifier = modifier.fillMaxSize(),
         containerColor = BackgroundDark,
@@ -158,15 +168,7 @@ fun AppNavigation(
                                 )
                             },
                             selected = isSelected,
-                            onClick = {
-                                navController.navigate(screen.route) {
-                                    popUpTo(navController.graph.findStartDestination().id) {
-                                        saveState = true
-                                    }
-                                    launchSingleTop = true
-                                    restoreState = true
-                                }
-                            },
+                            onClick = { navigateToTab(screen.route) },
                             colors = NavigationBarItemDefaults.colors(
                                 selectedIconColor = AccentRedLight,
                                 selectedTextColor = AccentRedLight,
@@ -224,7 +226,7 @@ fun AppNavigation(
                         navController.navigate(Screen.Player.createRoute(movie.youtubeId, movie.title))
                     },
                     onSearchClick = {
-                        navController.navigate(Screen.Search.route)
+                        navigateToTab(Screen.Search.route)
                     }
                 )
             }
@@ -303,7 +305,7 @@ fun AppNavigation(
                 val relatedMovies by recommendationsViewModel.relatedMovies.collectAsState()
                 PlayerScreen(
                     youtubeId = youtubeId,
-                    movieTitle = android.net.Uri.decode(movieTitle),
+                    movieTitle = movieTitle,
                     relatedMovies = relatedMovies,
                     onRelatedMovieClick = { relatedMovie ->
                         openRecommendedMovie(relatedMovie)

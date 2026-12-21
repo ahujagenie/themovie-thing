@@ -282,6 +282,10 @@ class MovieRepository(private val context: Context) {
         return watchlistDao.isInWatchlist(movieId)
     }
 
+    suspend fun removeFromWatchlistById(movieId: String) {
+        watchlistDao.removeFromWatchlist(movieId)
+    }
+
     suspend fun toggleWatchlist(movie: Movie, isInWatchlist: Boolean) {
         if (isInWatchlist) {
             watchlistDao.removeFromWatchlist(movie.id)

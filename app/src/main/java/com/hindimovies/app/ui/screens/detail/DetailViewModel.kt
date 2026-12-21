@@ -59,6 +59,12 @@ class DetailViewModel(
         }
     }
 
+    fun removeMissingFromWatchlist() {
+        viewModelScope.launch {
+            repository.removeFromWatchlistById(movieId)
+        }
+    }
+
     class Factory(
         private val movieId: String,
         private val repository: MovieRepository
