@@ -115,8 +115,7 @@ fun DetailScreen(
                     Spacer(modifier = Modifier.height(10.dp))
                     OutlinedButton(
                         onClick = {
-                            viewModel.removeMissingFromWatchlist()
-                            onBackClick()
+                            viewModel.removeMissingFromWatchlist(onRemoved = onBackClick)
                         },
                         shape = RoundedCornerShape(10.dp)
                     ) {
