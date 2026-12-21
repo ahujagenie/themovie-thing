@@ -5,7 +5,7 @@
       "goldmines_vivegam_2017",
       "goldmines_sivaji_the_boss_2007",
       "rkd_bhoot_police_2021",
-      "ultra_ajooba_1991",
+      "goldmines_apne_2007",
       "nh_sadma_1983"
     ],
     "categoryOrder": [
@@ -27,18 +27,7 @@
       "ultra_de_dana_dan_2009",
       "shemaroomovies_de_de_pyaar_de_2019",
       "rkd_hungama_2_2021",
-      "rkd_bhoot_police_2021",
-      "goldmines_apne_2007",
-      "rajshri_salaam_e_ishq_2007",
-      "rajshri_anari_1993",
-      "ultra_tanu_weds_manu_returns_2015",
-      "nh_sadma_1983",
-      "ultra_ajooba_1991",
-      "ultra_gaddaar_1995",
-      "shemaroo_zulm_ki_hukumat_1992",
-      "ultra_aan_milo_sajna_1970",
-      "goldmines_dus_numbri_1976",
-      "ultra_deewaangee_1976"
+      "rkd_bhoot_police_2021"
     ]
   },
   "movies": [
@@ -4273,21 +4262,6 @@
       "embeddingVerified": true
     },
     {
-      "id": "shemaroo_kya_kehna_2000",
-      "title": "Kya Kehna",
-      "category": "❤️ Family & Evergreen Romance",
-      "channel": "Shemaroo",
-      "youtubeId": "Frb5hl4aoo4",
-      "starring": "Preity Zinta, Saif Ali Khan, Chandrachur Singh",
-      "year": 2000,
-      "duration": "2h 29m",
-      "rating": "5.8",
-      "posterUrl": "https://i.ytimg.com/vi/Frb5hl4aoo4/maxresdefault.jpg",
-      "description": "A young woman defies her family and society after an unexpected pregnancy turns her world upside down.",
-      "isFeatured": false,
-      "embeddingVerified": true
-    },
-    {
       "id": "shemaroomovies_zubeidaa_2001",
       "title": "Zubeidaa",
       "category": "❤️ Family & Evergreen Romance",
@@ -4344,21 +4318,6 @@
       "rating": "6.5",
       "posterUrl": "https://i.ytimg.com/vi/KKJCOSrwnr4/maxresdefault.jpg",
       "description": "A swaggering local goon who loves his pigeons more than anything picks a fight he cannot walk away from when a corrupt cop enters his territory.",
-      "isFeatured": false,
-      "embeddingVerified": true
-    },
-    {
-      "id": "nh_hum_saath_saath_hain_1999",
-      "title": "Hum Saath-Saath Hain",
-      "category": "❤️ Family & Evergreen Romance",
-      "channel": "NH Studioz",
-      "youtubeId": "b4gZQYjI6os",
-      "starring": "Mohnish Behl, Salman Khan, Saif Ali Khan, Tabu",
-      "year": 1999,
-      "duration": "2h 28m",
-      "rating": "6.4",
-      "posterUrl": "https://i.ytimg.com/vi/b4gZQYjI6os/maxresdefault.jpg",
-      "description": "A devoted joint family's bonds are tested when doubt creeps into a household built on love and tradition.",
       "isFeatured": false,
       "embeddingVerified": true
     },
@@ -5739,7 +5698,7 @@
       "rating": "6.6",
       "posterUrl": "https://i.ytimg.com/vi/YLhF1_AV_VY/maxresdefault.jpg",
       "description": "A disgraced boxing legend rebuilds his family's honour through his two estranged sons in the ring.",
-      "isFeatured": false,
+      "isFeatured": true,
       "embeddingVerified": true
     },
     {
@@ -5803,36 +5762,6 @@
       "embeddingVerified": true
     },
     {
-      "id": "ultra_ajooba_1991",
-      "title": "Ajooba",
-      "category": "⚡ 90s Action & Thrillers",
-      "channel": "Ultra Movie Parlour",
-      "youtubeId": "6OLkwiYsJhM",
-      "starring": "Amitabh Bachchan, Rishi Kapoor, Dimple Kapadia",
-      "year": 1991,
-      "duration": "3h 00m",
-      "rating": "6.5",
-      "posterUrl": "https://i.ytimg.com/vi/6OLkwiYsJhM/maxresdefault.jpg",
-      "description": "A prince raised as a masked vigilante rises against a usurper to reclaim his kingdom for its people.",
-      "isFeatured": true,
-      "embeddingVerified": false
-    },
-    {
-      "id": "ultra_gaddaar_1995",
-      "title": "Gaddaar",
-      "category": "⚡ 90s Action & Thrillers",
-      "channel": "Ultra Movie Parlour",
-      "youtubeId": "R_07XrQ5Kgw",
-      "starring": "Suniel Shetty, Sonali Bendre, Mohan Joshi",
-      "year": 1995,
-      "duration": "2h 36m",
-      "rating": "5.5",
-      "posterUrl": "https://i.ytimg.com/vi/R_07XrQ5Kgw/maxresdefault.jpg",
-      "description": "Two childhood friends end up on opposite sides of the law when ambition and love drive a wedge between them.",
-      "isFeatured": false,
-      "embeddingVerified": false
-    },
-    {
       "id": "shemaroo_zulm_ki_hukumat_1992",
       "title": "Zulm Ki Hukumat",
       "category": "⚡ 90s Action & Thrillers",
@@ -5876,21 +5805,6 @@
       "description": "Raised in the slums after tragedy strikes his family, a street-smart young man walks the line between crime and justice.",
       "isFeatured": false,
       "embeddingVerified": true
-    },
-    {
-      "id": "ultra_deewaangee_1976",
-      "title": "Deewaangee",
-      "category": "👑 Vintage Bollywood Classics",
-      "channel": "Ultra Bollywood",
-      "youtubeId": "J-XN7ZmMTPY",
-      "starring": "Shashi Kapoor, Zeenat Aman, Kabir Bedi",
-      "year": 1976,
-      "duration": "2h 23m",
-      "rating": "6.4",
-      "posterUrl": "https://i.ytimg.com/vi/J-XN7ZmMTPY/maxresdefault.jpg",
-      "description": "A man consumed by obsession for a woman who loves another descends into a web of deceit and madness.",
-      "isFeatured": false,
-      "embeddingVerified": false
     }
   ]
 }
