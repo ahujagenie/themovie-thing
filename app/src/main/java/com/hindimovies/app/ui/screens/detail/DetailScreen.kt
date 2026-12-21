@@ -90,10 +90,42 @@ fun DetailScreen(
         Box(
             modifier = modifier
                 .fillMaxSize()
-                .background(BackgroundDark),
+                .background(BackgroundDark)
+                .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {
-            Text(text = "Movie not found", color = TextSecondary)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "Movie not found",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "This title is no longer available in the catalog.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextMuted
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                Button(
+                    onClick = onBackClick,
+                    colors = ButtonDefaults.buttonColors(containerColor = AccentRed),
+                    shape = RoundedCornerShape(10.dp)
+                ) {
+                    Text("Go Back", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+                if (uiState.isInWatchlist) {
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.removeMissingFromWatchlist(onRemoved = onBackClick)
+                        },
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text("Remove from Watchlist", color = TextSecondary, fontSize = 12.sp)
+                    }
+                }
+            }
         }
         return
     }
