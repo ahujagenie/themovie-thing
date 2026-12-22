@@ -26,10 +26,23 @@ class NewMoviesWorker(
 
         val previousIds = NewMoviesNotificationManager.getLastSeenIds(applicationContext)
         val evaluation = NewMoviesNotifierLogic.evaluate(previousIds, freshCatalog)
-        NewMoviesNotificationManager.saveLastSeenIds(applicationContext, evaluation.updatedIds)
+        val alert = evaluation.alert
+        if (alert == null) {
+            NewMoviesNotificationManager.saveLastSeenIds(applicationContext, evaluation.updatedIds)
+            return Result.success()
+        }
 
-        val alert = evaluation.alert ?: return Result.success()
+        val now = System.currentTimeMillis()
+        val lastNotifiedAt = NewMoviesNotificationManager.getLastNotifiedAtEpochMs(applicationContext)
+        if (!NewMoviesCadence.shouldNotify(now, lastNotifiedAt)) {
+            // Keep previous last-seen IDs so titles added during the cooldown
+            // still count as new when the weekly window opens.
+            return Result.success()
+        }
+
         postNotification(alert)
+        NewMoviesNotificationManager.saveLastSeenIds(applicationContext, evaluation.updatedIds)
+        NewMoviesNotificationManager.saveLastNotifiedAtEpochMs(applicationContext, now)
         return Result.success()
     }
 
@@ -52,7 +65,7 @@ class NewMoviesWorker(
             applicationContext,
             NewMoviesNotificationManager.CHANNEL_ID
         )
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_stat_notification)
             .setContentTitle(alert.title)
             .setContentText(alert.body)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets
 
 object MovieShareHelper {
     private const val PLAY_STORE_PACKAGE = "com.southaction.hindimovies"
+    private const val APP_NAME = "Hindi Cinema Movie Zone"
 
     fun buildPlayStoreShareUrl(movieId: String): String {
         val encodedMovieId = URLEncoder.encode(movieId, StandardCharsets.UTF_8.name())
@@ -16,12 +17,16 @@ object MovieShareHelper {
         return "https://play.google.com/store/apps/details?id=$PLAY_STORE_PACKAGE&referrer=$encodedReferrer"
     }
 
+    fun buildShareSubject(movie: Movie): String {
+        return "\"${movie.title}\" (${movie.year}) on $APP_NAME"
+    }
+
     fun buildShareMessage(movie: Movie): String {
         val shareUrl = buildPlayStoreShareUrl(movie.id)
         return buildString {
-            append("Watch \"${movie.title}\" (${movie.year}) full movie free in Hindi!\n")
-            append("Official ${movie.channel} stream • No signup needed\n\n")
-            append("Watch on Hindi Cinema Movie Zone:\n")
+            append("\"${movie.title}\" (${movie.year}) is on $APP_NAME. ")
+            append("Watch it in Hindi on YouTube, no signup needed.\n\n")
+            append("Get the app:\n")
             append(shareUrl)
         }
     }
@@ -29,7 +34,7 @@ object MovieShareHelper {
     fun shareMovie(context: Context, movie: Movie) {
         val sendIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
-            putExtra(Intent.EXTRA_SUBJECT, "Watch ${movie.title} Free in Hindi")
+            putExtra(Intent.EXTRA_SUBJECT, buildShareSubject(movie))
             putExtra(Intent.EXTRA_TEXT, buildShareMessage(movie))
         }
         val chooser = Intent.createChooser(sendIntent, "Share ${movie.title}")

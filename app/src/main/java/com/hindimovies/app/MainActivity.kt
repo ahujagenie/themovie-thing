@@ -22,11 +22,17 @@ import com.hindimovies.app.ui.theme.HindiMoviesTheme
 
 class MainActivity : ComponentActivity() {
     private var pendingNotificationMovieId by mutableStateOf<String?>(null)
+    private var notificationMovieConsumed = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_HindiMovies)
         super.onCreate(savedInstanceState)
-        pendingNotificationMovieId = extractNotificationMovieId(intent)
+        notificationMovieConsumed = savedInstanceState?.getBoolean(KEY_NOTIFICATION_CONSUMED) == true
+        pendingNotificationMovieId = if (notificationMovieConsumed) {
+            null
+        } else {
+            extractNotificationMovieId(intent)
+        }
         try {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         } catch (_: Exception) { }
@@ -48,7 +54,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         AppNavigation(
                             notificationMovieId = pendingNotificationMovieId,
-                            onNotificationMovieConsumed = { pendingNotificationMovieId = null }
+                            onNotificationMovieConsumed = { consumeNotificationMovieId() }
                         )
                     }
                 }
@@ -60,12 +66,29 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         extractNotificationMovieId(intent)?.let { movieId ->
+            notificationMovieConsumed = false
             pendingNotificationMovieId = movieId
         }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_NOTIFICATION_CONSUMED, notificationMovieConsumed)
+    }
+
+    private fun consumeNotificationMovieId() {
+        pendingNotificationMovieId = null
+        notificationMovieConsumed = true
+        intent?.removeExtra(NewMoviesNotificationManager.EXTRA_MOVIE_ID)
+        intent?.let { setIntent(it) }
     }
 
     private fun extractNotificationMovieId(intent: Intent?): String? {
         return intent?.getStringExtra(NewMoviesNotificationManager.EXTRA_MOVIE_ID)
             ?.takeIf { it.isNotBlank() }
+    }
+
+    private companion object {
+        const val KEY_NOTIFICATION_CONSUMED = "notification_movie_consumed"
     }
 }

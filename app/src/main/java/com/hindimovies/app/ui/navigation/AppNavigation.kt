@@ -106,8 +106,11 @@ fun AppNavigation(
     LaunchedEffect(Unit) {
         val pendingMovieId = com.hindimovies.app.growth.InstallReferrerManager(context)
             .consumePendingMovieId()
+        // Open the referred title even if the user left Home while the Play
+        // Install Referrer lookup was still in flight. Requiring the Home
+        // route dropped the deep link after consumePendingMovieId() had
+        // already returned the movieId.
         if (!pendingMovieId.isNullOrBlank() &&
-            navController.currentDestination?.route == Screen.Home.route &&
             repository.getMovieById(pendingMovieId) != null
         ) {
             navController.navigate(Screen.Detail.createRoute(pendingMovieId)) {

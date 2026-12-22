@@ -37,23 +37,38 @@ class ReferrerParserTest {
     }
 
     @Test
-    fun `share message contains title year channel and play store url`() {
-        val movie = Movie(
-            id = "nh_bhoothnath_2008",
-            title = "Bhoothnath",
-            category = "😂 Bollywood Comedy Dhamaka",
-            channel = "NH Studioz",
-            youtubeId = "abc123",
-            starring = "Amitabh Bachchan",
-            year = 2008,
-            duration = "2h 20m",
-            rating = "7.5",
-            description = "Test"
-        )
+    fun `share message describes curation without channel or hosting claims`() {
+        val movie = sampleMovie()
         val msg = MovieShareHelper.buildShareMessage(movie)
-        assertTrue(msg.contains("Bhoothnath"))
-        assertTrue(msg.contains("2008"))
-        assertTrue(msg.contains("NH Studioz"))
+        assertTrue(msg.contains("\"Bhoothnath\" (2008) is on Hindi Cinema Movie Zone."))
+        assertTrue(msg.contains("Watch it in Hindi on YouTube, no signup needed."))
+        assertTrue(msg.contains("Get the app:"))
         assertTrue(msg.contains("https://play.google.com/store/apps/details?id=com.southaction.hindimovies"))
+        assertTrue(!msg.contains("NH Studioz"))
+        assertTrue(!msg.contains("Official"))
+        assertTrue(!msg.contains("Free"))
+        assertTrue(!msg.contains("stream"))
     }
+
+    @Test
+    fun `share subject omits Free and channel names`() {
+        val movie = sampleMovie()
+        val subject = MovieShareHelper.buildShareSubject(movie)
+        assertEquals("\"Bhoothnath\" (2008) on Hindi Cinema Movie Zone", subject)
+        assertTrue(!subject.contains("Free"))
+        assertTrue(!subject.contains("NH Studioz"))
+    }
+
+    private fun sampleMovie() = Movie(
+        id = "nh_bhoothnath_2008",
+        title = "Bhoothnath",
+        category = "😂 Bollywood Comedy Dhamaka",
+        channel = "NH Studioz",
+        youtubeId = "abc123",
+        starring = "Amitabh Bachchan",
+        year = 2008,
+        duration = "2h 20m",
+        rating = "7.5",
+        description = "Test"
+    )
 }
