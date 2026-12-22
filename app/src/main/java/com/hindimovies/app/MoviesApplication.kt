@@ -36,6 +36,10 @@ class MoviesApplication : Application(), ImageLoaderFactory {
             reviewController.recordLaunch()
         } catch (_: Throwable) {
         }
+        try {
+            com.hindimovies.app.growth.NewMoviesNotificationManager.syncOnAppStart(this)
+        } catch (_: Throwable) {
+        }
     }
 
     override fun newImageLoader(): ImageLoader {

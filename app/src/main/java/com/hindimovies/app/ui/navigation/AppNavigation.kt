@@ -62,7 +62,9 @@ import com.hindimovies.app.util.findActivity
 
 @Composable
 fun AppNavigation(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    notificationMovieId: String? = null,
+    onNotificationMovieConsumed: () -> Unit = {}
 ) {
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -91,6 +93,15 @@ fun AppNavigation(
         onDispose {
             if (act != null) app.playReviewLauncher.detach(act)
         }
+    }
+    LaunchedEffect(notificationMovieId) {
+        val movieId = notificationMovieId ?: return@LaunchedEffect
+        if (repository.getMovieById(movieId) != null) {
+            navController.navigate(Screen.Detail.createRoute(movieId)) {
+                launchSingleTop = true
+            }
+        }
+        onNotificationMovieConsumed()
     }
     LaunchedEffect(Unit) {
         val pendingMovieId = com.hindimovies.app.growth.InstallReferrerManager(context)

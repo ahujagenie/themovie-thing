@@ -104,6 +104,9 @@ dependencies {
     // Play Install Referrer (deferred deep linking from shared Play Store links)
     implementation(libs.play.install.referrer)
 
+    // WorkManager (opt-in weekly new movie alerts)
+    implementation(libs.androidx.work.runtime.ktx)
+
     debugImplementation(libs.androidx.ui.tooling)
 
     testImplementation(libs.junit)
