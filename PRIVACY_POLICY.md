@@ -1,7 +1,7 @@
 # Privacy Policy for Hindi Cinema Movie Zone
 
 **Effective Date:** September 20, 2026  
-**Last Updated:** September 20, 2026  
+**Last Updated:** December 22, 2026  
 
 This Privacy Policy explains how **Hindi Cinema Movie Zone** ("we", "our", or "the App"), package name `com.southaction.hindimovies`, handles user information.
 
@@ -29,12 +29,15 @@ We believe in minimal data access. When you use the App:
 
 ## 3. Device Permissions Used
 
-The App requests only standard Android permissions necessary for basic networking:
+The App requests only standard Android permissions necessary for basic networking and optional local alerts:
 
 | Permission | Purpose |
 | :--- | :--- |
 | `android.permission.INTERNET` | Required to stream video content and load thumbnail images. |
 | `android.permission.ACCESS_NETWORK_STATE` | Required to detect network availability and prevent player errors when offline. |
+| `android.permission.POST_NOTIFICATIONS` | Requested only if you opt in to New This Week alerts. Used to show local notifications when new catalog titles are added. |
+
+Local new-movie alert preferences (whether alerts are enabled) and last-seen New This Week IDs stay on-device in app SharedPreferences. No notification preference or last-seen ID data is collected or shared.
 
 ---
 

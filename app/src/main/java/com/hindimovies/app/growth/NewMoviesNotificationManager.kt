@@ -22,6 +22,7 @@ object NewMoviesNotificationManager {
     private const val PREFS_NAME = "notification_prefs"
     private const val KEY_ENABLED = "new_movies_enabled"
     private const val KEY_LAST_IDS = "last_new_this_week_ids"
+    private const val KEY_LAST_NOTIFIED_AT = "last_new_movies_notified_at"
     private const val UNIQUE_WORK_NAME = "new_movies_weekly_check"
 
     fun ensureChannel(context: Context) {
@@ -95,18 +96,34 @@ object NewMoviesNotificationManager {
             .apply()
     }
 
+    fun getLastNotifiedAtEpochMs(context: Context): Long {
+        return context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getLong(KEY_LAST_NOTIFIED_AT, 0L)
+    }
+
+    fun saveLastNotifiedAtEpochMs(context: Context, epochMs: Long) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putLong(KEY_LAST_NOTIFIED_AT, epochMs)
+            .apply()
+    }
+
     private fun scheduleWorker(context: Context) {
         val constraints = Constraints.Builder()
             .setRequiredNetworkType(NetworkType.CONNECTED)
             .build()
 
-        val request = PeriodicWorkRequestBuilder<NewMoviesWorker>(1, TimeUnit.DAYS)
+        val request = PeriodicWorkRequestBuilder<NewMoviesWorker>(
+            NewMoviesCadence.CHECK_INTERVAL_DAYS,
+            TimeUnit.DAYS
+        )
             .setConstraints(constraints)
             .build()
 
+        // UPDATE migrates installs that already have the previous daily unique work.
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
             UNIQUE_WORK_NAME,
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             request
         )
     }

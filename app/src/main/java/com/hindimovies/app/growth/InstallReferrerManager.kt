@@ -16,27 +16,50 @@ class InstallReferrerManager(private val context: Context) {
     }
 
     /**
-     * Reads the Play Install Referrer once on first launch and returns a shared
-     * movieId if present. Subsequent launches return null immediately.
+     * Reads the Play Install Referrer once a definitive result is available
+     * and returns a shared movieId if present. Transient failures (timeout,
+     * SERVICE_UNAVAILABLE, disconnect) leave the check unmarked so a later
+     * launch can retry, up to [InstallReferrerCheckPolicy.MAX_TRANSIENT_ATTEMPTS].
      */
     suspend fun consumePendingMovieId(): String? = withContext(Dispatchers.IO) {
         if (prefs.getBoolean(KEY_CHECKED, false)) {
             return@withContext null
         }
 
-        val rawReferrer = withTimeoutOrNull(REFERRER_TIMEOUT_MS) {
+        val fetchResult = withTimeoutOrNull(REFERRER_TIMEOUT_MS) {
             fetchInstallReferrer()
-        }
+        } ?: ReferrerFetchResult.TransientFailure
 
-        prefs.edit().putBoolean(KEY_CHECKED, true).apply()
-        ReferrerParser.extractMovieId(rawReferrer)
+        val attempts = prefs.getInt(KEY_TRANSIENT_ATTEMPTS, 0)
+        when (fetchResult) {
+            is ReferrerFetchResult.Definitive -> {
+                prefs.edit()
+                    .putBoolean(KEY_CHECKED, true)
+                    .putInt(KEY_TRANSIENT_ATTEMPTS, 0)
+                    .apply()
+                ReferrerParser.extractMovieId(fetchResult.rawReferrer)
+            }
+            ReferrerFetchResult.TransientFailure -> {
+                val nextAttempts = attempts + 1
+                val editor = prefs.edit().putInt(KEY_TRANSIENT_ATTEMPTS, nextAttempts)
+                if (InstallReferrerCheckPolicy.shouldMarkChecked(
+                        definitiveResult = false,
+                        transientAttempts = nextAttempts
+                    )
+                ) {
+                    editor.putBoolean(KEY_CHECKED, true)
+                }
+                editor.apply()
+                null
+            }
+        }
     }
 
-    private suspend fun fetchInstallReferrer(): String? = suspendCancellableCoroutine { cont ->
+    private suspend fun fetchInstallReferrer(): ReferrerFetchResult = suspendCancellableCoroutine { cont ->
         val client = try {
             InstallReferrerClient.newBuilder(context.applicationContext).build()
         } catch (_: Throwable) {
-            cont.resume(null)
+            cont.resume(ReferrerFetchResult.TransientFailure)
             return@suspendCancellableCoroutine
         }
 
@@ -50,14 +73,16 @@ class InstallReferrerManager(private val context: Context) {
         try {
             client.startConnection(object : InstallReferrerStateListener {
                 override fun onInstallReferrerSetupFinished(responseCode: Int) {
-                    val referrer = try {
+                    val result = try {
                         if (responseCode == InstallReferrerClient.InstallReferrerResponse.OK) {
-                            client.installReferrer?.installReferrer
+                            ReferrerFetchResult.Definitive(client.installReferrer?.installReferrer)
+                        } else if (InstallReferrerCheckPolicy.isDefinitiveResponse(responseCode)) {
+                            ReferrerFetchResult.Definitive(null)
                         } else {
-                            null
+                            ReferrerFetchResult.TransientFailure
                         }
                     } catch (_: Throwable) {
-                        null
+                        ReferrerFetchResult.TransientFailure
                     } finally {
                         try {
                             client.endConnection()
@@ -65,13 +90,13 @@ class InstallReferrerManager(private val context: Context) {
                         }
                     }
                     if (cont.isActive) {
-                        cont.resume(referrer)
+                        cont.resume(result)
                     }
                 }
 
                 override fun onInstallReferrerServiceDisconnected() {
                     if (cont.isActive) {
-                        cont.resume(null)
+                        cont.resume(ReferrerFetchResult.TransientFailure)
                     }
                 }
             })
@@ -81,14 +106,20 @@ class InstallReferrerManager(private val context: Context) {
             } catch (_: Throwable) {
             }
             if (cont.isActive) {
-                cont.resume(null)
+                cont.resume(ReferrerFetchResult.TransientFailure)
             }
         }
+    }
+
+    private sealed class ReferrerFetchResult {
+        data class Definitive(val rawReferrer: String?) : ReferrerFetchResult()
+        data object TransientFailure : ReferrerFetchResult()
     }
 
     private companion object {
         const val PREFS_NAME = "growth_prefs"
         const val KEY_CHECKED = "install_referrer_checked"
+        const val KEY_TRANSIENT_ATTEMPTS = "install_referrer_transient_attempts"
         const val REFERRER_TIMEOUT_MS = 2500L
     }
 }
