@@ -96,12 +96,12 @@ fun AppNavigation(
     }
     LaunchedEffect(notificationMovieId) {
         val movieId = notificationMovieId ?: return@LaunchedEffect
-        onNotificationMovieConsumed()
         if (repository.getMovieById(movieId) != null) {
             navController.navigate(Screen.Detail.createRoute(movieId)) {
                 launchSingleTop = true
             }
         }
+        onNotificationMovieConsumed()
     }
     LaunchedEffect(Unit) {
         val pendingMovieId = com.hindimovies.app.growth.InstallReferrerManager(context)
