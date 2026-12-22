@@ -1,5 +1,6 @@
 package com.hindimovies.app
 
+import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -14,14 +15,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import com.hindimovies.app.growth.NewMoviesNotificationManager
 import com.hindimovies.app.ui.navigation.AppNavigation
 import com.hindimovies.app.ui.screens.splash.SplashScreen
 import com.hindimovies.app.ui.theme.HindiMoviesTheme
 
 class MainActivity : ComponentActivity() {
+    private var pendingNotificationMovieId by mutableStateOf<String?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         setTheme(R.style.Theme_HindiMovies)
         super.onCreate(savedInstanceState)
+        pendingNotificationMovieId = extractNotificationMovieId(intent)
         try {
             requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         } catch (_: Exception) { }
@@ -41,10 +46,26 @@ class MainActivity : ComponentActivity() {
                     if (isSplash) {
                         SplashScreen(onSplashFinished = { showSplash = false })
                     } else {
-                        AppNavigation()
+                        AppNavigation(
+                            notificationMovieId = pendingNotificationMovieId,
+                            onNotificationMovieConsumed = { pendingNotificationMovieId = null }
+                        )
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        extractNotificationMovieId(intent)?.let { movieId ->
+            pendingNotificationMovieId = movieId
+        }
+    }
+
+    private fun extractNotificationMovieId(intent: Intent?): String? {
+        return intent?.getStringExtra(NewMoviesNotificationManager.EXTRA_MOVIE_ID)
+            ?.takeIf { it.isNotBlank() }
     }
 }

@@ -1,9 +1,15 @@
 package com.hindimovies.app.ui.screens.home
 
+import android.Manifest
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import com.hindimovies.app.R
 import androidx.compose.foundation.layout.Arrangement
@@ -22,6 +28,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -44,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.hindimovies.app.data.model.Movie
+import com.hindimovies.app.growth.NewMoviesNotificationManager
 import com.hindimovies.app.ui.components.AdBannerSlot
 import com.hindimovies.app.ui.components.animateItem
 import com.hindimovies.app.ui.components.GenreRow
@@ -51,6 +60,7 @@ import com.hindimovies.app.ui.components.HeroCarousel
 import com.hindimovies.app.ui.components.NewThisWeekRow
 import com.hindimovies.app.ui.theme.AccentEmerald
 import com.hindimovies.app.ui.theme.AccentRed
+import com.hindimovies.app.ui.theme.AccentRedLight
 import com.hindimovies.app.ui.theme.BackgroundDark
 import com.hindimovies.app.ui.theme.SurfaceBorder
 import com.hindimovies.app.ui.theme.SurfaceCard
@@ -67,7 +77,27 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
     var showDisclaimerDialog by remember { mutableStateOf(false) }
+    var alertsEnabled by remember {
+        mutableStateOf(NewMoviesNotificationManager.isEnabled(context))
+    }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            NewMoviesNotificationManager.enable(
+                context = context,
+                baselineMovieIds = uiState.newThisWeek.map { it.id }
+            )
+            alertsEnabled = true
+            Toast.makeText(context, "Weekly new movie alerts enabled", Toast.LENGTH_SHORT).show()
+        } else {
+            alertsEnabled = false
+            Toast.makeText(context, "Notification permission denied", Toast.LENGTH_SHORT).show()
+        }
+    }
 
     if (uiState.isLoading) {
         Box(
@@ -132,6 +162,43 @@ fun HomeScreen(
                     color = TextPrimary,
                     modifier = Modifier.weight(1f)
                 )
+                IconButton(
+                    onClick = {
+                        if (alertsEnabled) {
+                            NewMoviesNotificationManager.disable(context)
+                            alertsEnabled = false
+                            Toast.makeText(context, "New movie alerts turned off", Toast.LENGTH_SHORT).show()
+                        } else if (
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            !NewMoviesNotificationManager.hasNotificationPermission(context)
+                        ) {
+                            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            NewMoviesNotificationManager.enable(
+                                context = context,
+                                baselineMovieIds = uiState.newThisWeek.map { it.id }
+                            )
+                            alertsEnabled = true
+                            Toast.makeText(context, "Weekly new movie alerts enabled", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    modifier = Modifier
+                        .size(44.dp)
+                        .background(SurfaceCard, CircleShape)
+                        .border(
+                            1.dp,
+                            if (alertsEnabled) AccentRedLight else SurfaceBorder,
+                            CircleShape
+                        )
+                ) {
+                    Icon(
+                        imageVector = if (alertsEnabled) Icons.Default.NotificationsActive else Icons.Default.NotificationsNone,
+                        contentDescription = if (alertsEnabled) "Turn off new movie alerts" else "Notify me of new movies",
+                        tint = if (alertsEnabled) AccentRedLight else TextSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
                 IconButton(
                     onClick = { showDisclaimerDialog = true },
                     modifier = Modifier

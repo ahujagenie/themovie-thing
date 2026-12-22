@@ -94,6 +94,18 @@ class MovieRepository(private val context: Context) {
         cachedCatalog = null
     }
 
+    /**
+     * Fetches the remote catalog directly and updates in-memory and disk caches.
+     * Used by background workers to detect newly added New This Week titles.
+     */
+    suspend fun syncRemoteCatalog(): MovieCatalog? = withContext(Dispatchers.IO) {
+        val fresh = fetchRemoteCatalog() ?: return@withContext null
+        catalogMutex.withLock {
+            cachedCatalog = fresh
+        }
+        fresh
+    }
+
     private fun fetchRemoteCatalog(): MovieCatalog? {
         var connection: HttpURLConnection? = null
         return try {
