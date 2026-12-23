@@ -429,7 +429,7 @@ def clean_youtube_movie_title(raw_title: str) -> str:
         flags=re.IGNORECASE,
     )
     t = re.sub(
-        r"\s*[-–:]\s*(?:full\s+movie|hindi\s+dubbed|full\s+hd|latest\s+release).*$",
+        r"\s*[-–:]?\s*(?:full\s+(?:hindi|south|action|comedy|romantic|drama|hd)?\s*movie|hindi\s+dubbed|full\s+hd|latest\s+release).*$",
         "",
         t,
         flags=re.IGNORECASE,
@@ -628,7 +628,20 @@ def discover_new_movies(
                 if not m_eng:
                     continue
                 clean_title = m_eng.group(1).strip()
-            if any(g in clean_title.lower() for g in ("superhit comedy", "full movie", "hindi movie", "dubbed movie")):
+            low_clean = clean_title.lower()
+            if any(
+                g in low_clean
+                for g in (
+                    "4k ultra hd",
+                    "superhit",
+                    "full movie",
+                    "hindi movie",
+                    "dubbed movie",
+                    "horror movie",
+                    "comedy film",
+                    "action movie",
+                )
+            ):
                 continue
 
             year = extract_year_from_text(raw_title, item["published"])
