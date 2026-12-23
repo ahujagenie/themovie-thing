@@ -200,6 +200,21 @@ class TestMerchandisingEngine(unittest.TestCase):
         self.assertLess(audit["score"], 85.0)
         self.assertGreaterEqual(audit["severityCounts"].get("CRITICAL", 0), 2)
 
+    def test_discovery_title_cleaning_and_classification(self) -> None:
+        self.assertEqual(
+            m.clean_youtube_movie_title("Pushpa Raj (2024) | Full Movie | Hindi Dubbed | 4K"),
+            "Pushpa Raj",
+        )
+        self.assertEqual(m.format_duration_seconds(8100), "2h 15m")
+        self.assertEqual(
+            m.classify_movie_category("Rajshri", "❤️ Family & Evergreen Romance", "Hum Aapke", "", 1994),
+            "❤️ Family & Evergreen Romance",
+        )
+        self.assertEqual(
+            m.classify_movie_category("Shemaroo Movies", "😂 Bollywood Comedy Dhamaka", "Deewaar", "", 1975),
+            "👑 Vintage Bollywood Classics",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

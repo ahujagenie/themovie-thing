@@ -31,6 +31,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from typing import Any
 
@@ -41,6 +42,7 @@ POLICY_PATH = REPO_ROOT / "merchandising" / "policy.json"
 OVERRIDES_PATH = REPO_ROOT / "merchandising" / "overrides.json"
 HISTORY_PATH = REPO_ROOT / "merchandising" / "history.json"
 DENYLIST_PATH = REPO_ROOT / "merchandising" / "denylist.json"
+CHANNELS_PATH = REPO_ROOT / "merchandising" / "channels.json"
 
 BROWSER_UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
@@ -403,6 +405,302 @@ def verify_movies_batch(
             mid = fut_map[fut]
             results[mid] = fut.result()
     return results
+
+
+# ---------------------------------------------------------------------------
+# Official Channel RSS Discovery (Zero-API-Key)
+# ---------------------------------------------------------------------------
+
+
+def clean_youtube_movie_title(raw_title: str) -> str:
+    """Strip YouTube SEO suffixes like '| Full Movie | Hindi Dubbed | 4K'."""
+    t = (raw_title or "").strip()
+    # Take segment before first '|' or '//' if it has meaningful length
+    for sep in ("|", "//"):
+        if sep in t:
+            head = t.split(sep, 1)[0].strip()
+            if len(head) >= 3:
+                t = head
+    # Strip trailing parenthetical/bracketed SEO tags
+    t = re.sub(
+        r"\s*[\(\[]\s*(?:full\s+movie|hindi\s+dubbed|full\s+hd|4k|hd|new\s+released?|south\s+indian[^\]\)]*)\s*[\)\]]",
+        "",
+        t,
+        flags=re.IGNORECASE,
+    )
+    t = re.sub(
+        r"\s*[-–:]?\s*(?:full\s+(?:hindi|south|action|comedy|romantic|drama|hd)?\s*movie|hindi\s+dubbed|full\s+hd|latest\s+release).*$",
+        "",
+        t,
+        flags=re.IGNORECASE,
+    )
+    # Strip standalone trailing year in parens only after capturing it elsewhere
+    t = re.sub(r"\s*\(\d{4}\)\s*$", "", t).strip()
+    return re.sub(r"\s{2,}", " ", t).strip(" -–:|")
+
+
+def extract_year_from_text(raw_title: str, published_iso: str) -> int:
+    m = re.search(r"\b(19[5-9]\d|20[0-2]\d)\b", raw_title or "")
+    if m:
+        return int(m.group(1))
+    m_pub = re.match(r"^(20\d{2})", published_iso or "")
+    if m_pub:
+        return int(m_pub.group(1))
+    return dt.datetime.now(dt.timezone.utc).year
+
+
+def extract_starring_from_text(raw_title: str, description: str) -> str:
+    for text in (description or "", raw_title or ""):
+        m = re.search(
+            r"(?:Starring|Star\s*Cast|Cast|Actors?)\s*[:\-]\s*([^\n|]{4,90})",
+            text,
+            flags=re.IGNORECASE,
+        )
+        if m:
+            cast = re.sub(r"\s+", " ", m.group(1)).strip(" ,.-|")
+            if len(cast) >= 4:
+                return cast[:90]
+    return "Various"
+
+
+def classify_movie_category(
+    channel_name: str,
+    default_category: str,
+    raw_title: str,
+    description: str,
+    year: int,
+) -> str:
+    blob = f"{raw_title} {description}".lower()
+    if year and year <= 1989:
+        return "👑 Vintage Bollywood Classics"
+    if any(k in blob for k in ("comedy", "laugh", "humour", "humor", "funniest")):
+        return "😂 Bollywood Comedy Dhamaka"
+    if any(k in blob for k in ("family", "romance", "romantic", "love story", "parivaar")):
+        return "❤️ Family & Evergreen Romance"
+    if 1990 <= year <= 2004 and "dubbed" not in blob and "south" not in blob:
+        if any(k in blob for k in ("action", "thriller", "suspense", "crime", "police", "cop", "gangster")) or default_category == "⚡ 90s Action & Thrillers":
+            return "⚡ 90s Action & Thrillers"
+    if "thriller" in blob or "suspense" in blob or "crime" in blob:
+        if "south" not in blob and "dubbed" not in blob:
+            return "⚡ 90s Action & Thrillers"
+    return default_category
+
+
+def format_duration_seconds(seconds: int) -> str:
+    hours = seconds // 3600
+    mins = (seconds % 3600) // 60
+    if hours > 0:
+        return f"{hours}h {mins:02d}m"
+    return f"{mins}m"
+
+
+def make_movie_id(channel_name: str, title: str, year: int) -> str:
+    ch_slug = re.sub(r"[^a-z0-9]+", "", channel_name.lower())[:12] or "yt"
+    t_slug = re.sub(r"[^a-z0-9]+", "_", title.lower()).strip("_")[:32] or "movie"
+    return f"{ch_slug}_{t_slug}_{year}"
+
+
+def fetch_watch_metadata(youtube_id: str, timeout: float = 10.0) -> dict[str, Any]:
+    """Fetch /watch playability + durationSeconds + description."""
+    url = f"https://www.youtube.com/watch?v={youtube_id}"
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": BROWSER_UA, "Accept-Language": "en-US,en;q=0.9"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            html = resp.read().decode("utf-8", errors="ignore")
+    except Exception as e:
+        return {"status": "ERR", "playableInEmbed": False, "lengthSeconds": 0, "error": str(e)}
+
+    status = "UNKNOWN"
+    playable = False
+    m_block = re.search(
+        r'"playabilityStatus"\s*:\s*\{(.+?)\}(?:,"streamingData"|,"playerAds"|,"videoDetails")',
+        html,
+    )
+    if m_block:
+        blob = m_block.group(1)
+        ms = re.search(r'"status"\s*:\s*"([^"]+)"', blob)
+        me = re.search(r'"playableInEmbed"\s*:\s*(true|false)', blob)
+        if ms:
+            status = ms.group(1)
+        if me:
+            playable = me.group(1) == "true"
+
+    m_len = re.search(r'"lengthSeconds"\s*:\s*"(\d+)"', html)
+    length_sec = int(m_len.group(1)) if m_len else 0
+    m_desc = re.search(r'"shortDescription"\s*:\s*"((?:[^"\\]|\\.)*)"', html)
+    desc = ""
+    if m_desc:
+        try:
+            desc = json.loads(f'"{m_desc.group(1)}"')
+        except Exception:
+            desc = ""
+    return {
+        "status": status,
+        "playableInEmbed": playable,
+        "lengthSeconds": length_sec,
+        "description": desc,
+    }
+
+
+def fetch_channel_rss(channel_id: str, timeout: float = 10.0) -> list[dict[str, str]]:
+    url = f"https://www.youtube.com/feeds/videos.xml?channel_id={channel_id}"
+    req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA})
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        xml_bytes = resp.read()
+    root = ET.fromstring(xml_bytes)
+    ns = {
+        "atom": "http://www.w3.org/2005/Atom",
+        "yt": "http://www.youtube.com/xml/schemas/2015",
+        "media": "http://search.yahoo.com/mrss/",
+    }
+    entries: list[dict[str, str]] = []
+    for entry in root.findall("atom:entry", ns):
+        vid_el = entry.find("yt:videoId", ns)
+        title_el = entry.find("atom:title", ns)
+        pub_el = entry.find("atom:published", ns)
+        desc_el = entry.find("media:group/media:description", ns)
+        if vid_el is not None and title_el is not None and vid_el.text and title_el.text:
+            entries.append(
+                {
+                    "youtubeId": vid_el.text.strip(),
+                    "rawTitle": title_el.text.strip(),
+                    "published": pub_el.text.strip() if pub_el is not None and pub_el.text else "",
+                    "description": desc_el.text.strip() if desc_el is not None and desc_el.text else "",
+                }
+            )
+    return entries
+
+
+def discover_new_movies(
+    catalog: dict[str, Any],
+    channels_cfg: dict[str, Any],
+    denylist: dict[str, Any],
+    *,
+    max_add: int | None = None,
+) -> list[dict[str, Any]]:
+    """Discover new verified full-length Hindi movies from official channel RSS feeds."""
+    existing_yts = {m["youtubeId"] for m in catalog.get("movies", [])}
+    existing_ids = {m["id"] for m in catalog.get("movies", [])}
+    existing_titles = {normalize_title(m["title"]) for m in catalog.get("movies", [])}
+    blocked_yts = set(denylist.get("blockedYoutubeIds", {}).keys())
+    exclude_kws = [kw.lower() for kw in channels_cfg.get("excludeTitleKeywords", [])]
+    min_dur = int(channels_cfg.get("minDurationSeconds", 4200))
+    limit = max_add if max_add is not None else int(channels_cfg.get("maxPerRun", 5))
+
+    discovered: list[dict[str, Any]] = []
+    seen_rss_yts: set[str] = set()
+
+    for ch in channels_cfg.get("channels", []):
+        if len(discovered) >= limit:
+            break
+        ch_name = ch["name"]
+        ch_id = ch["channelId"]
+        default_cat = ch["defaultCategory"]
+        try:
+            entries = fetch_channel_rss(ch_id)
+        except Exception as e:
+            print(f"Warning: RSS fetch failed for {ch_name} ({ch_id}): {e}", file=sys.stderr)
+            continue
+
+        for item in entries:
+            if len(discovered) >= limit:
+                break
+            yt = item["youtubeId"]
+            if yt in existing_yts or yt in blocked_yts or yt in seen_rss_yts:
+                continue
+            seen_rss_yts.add(yt)
+
+            raw_title = item["rawTitle"]
+            low_title = raw_title.lower()
+            if any(kw in low_title for kw in exclude_kws):
+                continue
+
+            clean_title = clean_youtube_movie_title(raw_title)
+            # Require readable English/Latin title (app UI uses English titles) and skip generic SEO phrases
+            if len(clean_title) < 3 or not re.search(r"[A-Za-z]{3,}", clean_title):
+                continue
+            if re.search(r"[^\x00-\x7F]", clean_title):
+                # If mixed Devanagari + English like 'हार्ट अटैक (Heart Attack) ...', extract parenthetical English title
+                m_eng = re.search(r"\(([A-Za-z0-9][A-Za-z0-9\s:'\-]{2,45})\)", clean_title)
+                if not m_eng:
+                    continue
+                clean_title = m_eng.group(1).strip()
+            low_clean = clean_title.lower()
+            if any(
+                g in low_clean
+                for g in (
+                    "4k ultra hd",
+                    "superhit",
+                    "full movie",
+                    "hindi movie",
+                    "dubbed movie",
+                    "horror movie",
+                    "comedy film",
+                    "action movie",
+                )
+            ):
+                continue
+
+            year = extract_year_from_text(raw_title, item["published"])
+            if normalize_title(clean_title) in existing_titles:
+                continue
+
+            # 3-step AGENTS.md verification: oEmbed + /embed/ + /watch (with duration >= 70m)
+            oe_code, _ = check_oembed(yt)
+            if oe_code != 200:
+                continue
+            e_status, e_playable, _ = check_embed_page(yt)
+            if e_status != "OK" or e_playable is not True:
+                continue
+            w_meta = fetch_watch_metadata(yt)
+            if w_meta.get("status") != "OK" or not w_meta.get("playableInEmbed"):
+                continue
+            length_sec = int(w_meta.get("lengthSeconds") or 0)
+            if length_sec < min_dur:
+                continue
+
+            poster_url, _ = resolve_best_youtube_poster(yt)
+            desc = (item["description"] or w_meta.get("description") or "").strip()
+            clean_desc = re.sub(r"https?://\S+", "", desc).strip()
+            clean_desc = re.sub(r"\s+", " ", clean_desc)[:240]
+            if len(clean_desc) < 20:
+                clean_desc = f"Watch {clean_title} full Hindi movie streaming officially on {ch_name}."
+
+            starring = extract_starring_from_text(raw_title, desc)
+            category = classify_movie_category(ch_name, default_cat, raw_title, desc, year)
+
+            base_id = make_movie_id(ch_name, clean_title, year)
+            mid = base_id
+            suffix = 2
+            while mid in existing_ids:
+                mid = f"{base_id}_{suffix}"
+                suffix += 1
+            existing_ids.add(mid)
+            existing_yts.add(yt)
+            existing_titles.add(normalize_title(clean_title))
+
+            discovered.append(
+                {
+                    "id": mid,
+                    "title": clean_title,
+                    "category": category,
+                    "channel": ch_name,
+                    "youtubeId": yt,
+                    "starring": starring,
+                    "year": year,
+                    "duration": format_duration_seconds(length_sec),
+                    "rating": "6.5",
+                    "description": clean_desc,
+                    "posterUrl": poster_url,
+                    "isFeatured": False,
+                    "embeddingVerified": True,
+                }
+            )
+
+    return discovered
 
 
 # ---------------------------------------------------------------------------
@@ -1562,6 +1860,13 @@ def format_pr_summary_markdown(
         titles = [f"{by_id[mid]['title']} (★{by_id[mid]['rating']})" for mid in top10[:5]]
         lines.append(f"- **{cat}**: " + " · ".join(titles))
 
+    if summary.get("addedMovies"):
+        lines.extend(["", f"### Newly Discovered Full Movies ({len(summary['addedMovies'])})"])
+        for am in summary["addedMovies"]:
+            lines.append(
+                f"- **{am['title']}** ({am['year']}) — {am['duration']} · {am['channel']} · {am['category']} (`{am['id']}`, yt=`{am['youtubeId']}`)"
+            )
+
     if summary["removedBroken"] or summary["removedDuplicates"] or summary["healedPosters"]:
         lines.extend(["", "### Catalog Cleanup & Self-Healing"])
         if summary["removedBroken"]:
@@ -1651,6 +1956,19 @@ def cmd_verify(args: argparse.Namespace) -> int:
     return 1 if (playable_fail or denylist_hits) else 0
 
 
+def cmd_discover(args: argparse.Namespace) -> int:
+    catalog = load_json(ROOT_CATALOG)
+    channels_cfg = load_json(CHANNELS_PATH) if CHANNELS_PATH.exists() else {"channels": []}
+    denylist = load_json(DENYLIST_PATH) if DENYLIST_PATH.exists() else {"blockedYoutubeIds": {}}
+    added = discover_new_movies(catalog, channels_cfg, denylist, max_add=args.max_add)
+    print(f"Discovered {len(added)} new verified full-length movies:")
+    for m in added:
+        print(f"  + {m['id']} | {m['title']} ({m['year']}) | {m['duration']} | {m['channel']} | {m['category']} | yt={m['youtubeId']}")
+    if args.json_out:
+        pathlib.Path(args.json_out).write_text(json.dumps(added, indent=2), encoding="utf-8")
+    return 0
+
+
 def cmd_optimize(args: argparse.Namespace) -> int:
     catalog = load_json(ROOT_CATALOG)
     policy = load_json(POLICY_PATH)
@@ -1685,7 +2003,51 @@ def cmd_optimize(args: argparse.Namespace) -> int:
         print(f"Live-verifying {len(targets)} catalog movies before optimization...", file=sys.stderr)
         verifications = verify_movies_batch(targets, check_embed=True, check_watch=args.check_watch, check_poster=True)
 
+    # Optional RSS discovery of new verified full-length movies from official channels
+    added_movies: list[dict[str, Any]] = []
+    if args.discover and not args.offline and CHANNELS_PATH.exists():
+        channels_cfg = load_json(CHANNELS_PATH)
+        denylist = load_json(DENYLIST_PATH) if DENYLIST_PATH.exists() else {"blockedYoutubeIds": {}}
+        print("Scanning official channel RSS feeds for new full-length movies...", file=sys.stderr)
+        added_movies = discover_new_movies(catalog, channels_cfg, denylist, max_add=args.discover_max)
+        if added_movies:
+            catalog = {
+                "config": dict(catalog["config"]),
+                "movies": list(catalog["movies"]) + added_movies,
+            }
+            for am in added_movies:
+                verifications[am["id"]] = VerificationResult(
+                    movie_id=am["id"],
+                    youtube_id=am["youtubeId"],
+                    oembed_status=200,
+                    embed_status="OK",
+                    playable_in_embed=True,
+                    watch_status="OK",
+                    watch_playable_in_embed=True,
+                    poster_url=am["posterUrl"],
+                    poster_status=200,
+                    poster_tier="hd" if am["posterUrl"].endswith("maxresdefault.jpg") else "sd",
+                )
+
     before_audit = run_audit(catalog, policy, verifications=verifications, check_dual_file_sync=True)
+
+    # In daily autopilot (--respect-cadence), skip rotating Hero/Categories when <3 days elapsed
+    # AND no broken videos, broken posters, or new movies were found.
+    if args.respect_cadence:
+        last_opt_dt = parse_iso_date(history.get("lastOptimizedAt"))
+        refresh_days = int(policy["cadence"]["homepageRefreshDays"])
+        cadence_due = (
+            last_opt_dt is None
+            or (now_utc - last_opt_dt).total_seconds() >= (refresh_days * 86400 - 3600)
+        )
+        has_unplayable = any(not r.is_playable for r in verifications.values())
+        has_broken_poster = any(not r.is_poster_healthy for r in verifications.values())
+        if not cadence_due and not has_unplayable and not has_broken_poster and not added_movies:
+            print(
+                "Daily sweep clean: 0 unplayable videos, 0 broken posters, 0 new movies, and 3-day refresh not due yet.",
+                file=sys.stderr,
+            )
+            return 0
 
     new_catalog, summary = optimize_catalog(
         catalog,
@@ -1699,6 +2061,7 @@ def cmd_optimize(args: argparse.Namespace) -> int:
         prune_broken=args.prune_broken,
         offline=args.offline,
     )
+    summary["addedMovies"] = added_movies
 
     # Live-verify EVERY promoted homepage movie (Hero + NTW + Top 10 of all categories)
     promoted = collect_homepage_movies(new_catalog, top_n=10)
@@ -1748,6 +2111,8 @@ def cmd_optimize(args: argparse.Namespace) -> int:
                 "heroIds": summary["heroIds"],
                 "newThisWeekIds": summary["newThisWeekIds"],
                 "categoryTop10": summary["categoryTop10"],
+                "addedCount": len(added_movies),
+                "removedCount": len(summary["removedBroken"]),
             }
         )
         new_history = {
@@ -1813,6 +2178,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_ver.add_argument("--json-out", help="Save full verification evidence to JSON")
     p_ver.set_defaults(func=cmd_verify)
 
+    p_disc = sub.add_parser("discover", help="Discover new verified full-length movies from official channel RSS feeds")
+    p_disc.add_argument("--max-add", type=int, default=5, help="Maximum new movies to return per run")
+    p_disc.add_argument("--json-out", help="Write discovered movies JSON to file")
+    p_disc.set_defaults(func=cmd_discover)
+
     p_opt = sub.add_parser("optimize", help="Optimize Hero, New This Week, and Category Front Windows")
     mode = p_opt.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", default=True, help="Preview changes without modifying files (default)")
@@ -1820,6 +2190,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_opt.add_argument("--rotate-new-this-week", action="store_true", help="Force full 12-slot New This Week rotation regardless of 7-day cadence")
     p_opt.add_argument("--fix-posters", action="store_true", help="Self-heal broken Wikimedia 403 and 404 maxresdefault poster URLs")
     p_opt.add_argument("--prune-broken", action="store_true", help="Remove confirmed unplayable videos and duplicate (title, year) entries")
+    p_opt.add_argument("--discover", action="store_true", help="Discover and add new verified full-length movies from official channel RSS feeds")
+    p_opt.add_argument("--discover-max", type=int, default=5, help="Max new movies to add per run when --discover is set")
+    p_opt.add_argument("--respect-cadence", action="store_true", help="Skip 3-day Hero/Category rotation when catalog is clean, no new movies found, and <3 days elapsed")
     p_opt.add_argument("--verify-all", action="store_true", help="Live-verify the entire catalog before optimizing")
     p_opt.add_argument("--check-watch", action="store_true", help="Include YouTube /watch page check for promoted titles")
     p_opt.add_argument("--offline", action="store_true", help="Run offline without network checks (for tests/preview)")

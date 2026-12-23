@@ -1,0 +1,93 @@
+{
+  "version": 1,
+  "minDurationSeconds": 4200,
+  "maxPerRun": 5,
+  "excludeTitleKeywords": [
+    "trailer",
+    "teaser",
+    "promo",
+    "song",
+    "jukebox",
+    "lyrical",
+    "audio",
+    "dialogue",
+    "scene",
+    "comedy clip",
+    "best scene",
+    "climax",
+    "making",
+    "behind the scenes",
+    "interview",
+    "review",
+    "shorts",
+    "#shorts",
+    "glimpse",
+    "episode",
+    "web series",
+    "podcast",
+    "part 1",
+    "part 2"
+  ],
+  "channels": [
+    {
+      "name": "Goldmines",
+      "channelId": "UCyoXW-Dse7fURq30EWl_CUA",
+      "defaultCategory": "🔥 South Action (Hindi Dubbed)"
+    },
+    {
+      "name": "Goldmines Movies",
+      "channelId": "UCs570zdFq_NNA5OcV8chnHw",
+      "defaultCategory": "🔥 South Action (Hindi Dubbed)"
+    },
+    {
+      "name": "RKD Studios",
+      "channelId": "UCjBwQ6M9QyCgO5Pp-TQRFUA",
+      "defaultCategory": "🔥 South Action (Hindi Dubbed)"
+    },
+    {
+      "name": "Shemaroo Movies",
+      "channelId": "UCBOmfqgTZi7yDp4-3Lr_3lA",
+      "defaultCategory": "😂 Bollywood Comedy Dhamaka"
+    },
+    {
+      "name": "Shemaroo Comedy",
+      "channelId": "UC0PKLLmL8pIJLjOI1gBH_pA",
+      "defaultCategory": "😂 Bollywood Comedy Dhamaka"
+    },
+    {
+      "name": "Rajshri",
+      "channelId": "UCEKWXRsfUHkan-D_ljU8Asw",
+      "defaultCategory": "❤️ Family & Evergreen Romance"
+    },
+    {
+      "name": "Luv Films",
+      "channelId": "UCV4wJCK2nhGIOPRdYEWaKBA",
+      "defaultCategory": "😂 Bollywood Comedy Dhamaka"
+    },
+    {
+      "name": "Ishtar Movies",
+      "channelId": "UCpcsv3Ow-8IhoUGDEfPetsQ",
+      "defaultCategory": "⚡ 90s Action & Thrillers"
+    },
+    {
+      "name": "NH Studioz",
+      "channelId": "UCxtwjNPrymSvS4UD_6HgcxQ",
+      "defaultCategory": "⚡ 90s Action & Thrillers"
+    },
+    {
+      "name": "Shemaroo",
+      "channelId": "UCF1JIbMUs6uqoZEY1Haw0GQ",
+      "defaultCategory": "👑 Vintage Bollywood Classics"
+    },
+    {
+      "name": "Goldmines Bollywood",
+      "channelId": "UCOF23vGxkbhN4wl7ROrgXsA",
+      "defaultCategory": "😂 Bollywood Comedy Dhamaka"
+    },
+    {
+      "name": "Eagle Home Entertainments",
+      "channelId": "UCy-AB5ehLFqh1FtCVIH4Q3A",
+      "defaultCategory": "👑 Vintage Bollywood Classics"
+    }
+  ]
+}
