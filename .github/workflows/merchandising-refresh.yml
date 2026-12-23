@@ -1,11 +1,22 @@
-name: Homepage Merchandising Refresh
+name: Daily Catalog Autopilot & Merchandising
 
 on:
   schedule:
-    # Runs every 3 days at 04:00 UTC (09:30 IST) — opens a verified PR for 1-click OTA merge
-    - cron: "0 4 */3 * *"
+    # Runs daily at 03:00 UTC (08:30 IST):
+    # - Sweeps all ~392 videos for link rot & broken posters every day
+    # - Discovers new verified full-length movies from official channel RSS feeds
+    # - Rotates Hero & Category front windows every 3 days (and New This Week every 7 days)
+    - cron: "0 3 * * *"
   workflow_dispatch:
     inputs:
+      discover_movies:
+        description: "Scan official channel RSS feeds for new verified full-length movies"
+        type: boolean
+        default: true
+      force_refresh:
+        description: "Force Hero/Category rotation even if <3 days since last refresh"
+        type: boolean
+        default: false
       rotate_new_this_week:
         description: "Force a fresh 12-slot New This Week rotation (otherwise follows 7-day notification cadence)"
         type: boolean
@@ -28,7 +39,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  merchandise-refresh:
+  catalog-autopilot:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -42,12 +53,15 @@ jobs:
       - name: Run merchandising engine unit tests
         run: python3 -m unittest scripts/test_merchandise.py -v
 
-      - name: Run merchandising optimization & live YouTube verification
+      - name: Run daily sweep, movie discovery, and cadence-aware optimization
         id: optimize
         run: |
           FLAGS="--apply"
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
             FLAGS="--dry-run"
+          fi
+          if [ "${{ github.event.inputs.force_refresh }}" != "true" ]; then
+            FLAGS="$FLAGS --respect-cadence"
           fi
           if [ "${{ github.event.inputs.rotate_new_this_week }}" = "true" ]; then
             FLAGS="$FLAGS --rotate-new-this-week"
@@ -58,33 +72,40 @@ jobs:
           if [ "${{ github.event.inputs.fix_posters }}" != "false" ]; then
             FLAGS="$FLAGS --fix-posters"
           fi
+          if [ "${{ github.event.inputs.discover_movies }}" != "false" ]; then
+            FLAGS="$FLAGS --discover --discover-max 5"
+          fi
           python3 scripts/merchandise.py optimize $FLAGS --pr-body-out /tmp/merchandising_pr_body.md
 
+      - name: Check for catalog changes
+        id: diff
+        run: |
+          if git diff --quiet movies.json app/src/main/assets/movies.json merchandising/history.json merchandising/denylist.json; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Verify dual catalog byte-identity
-        if: github.event.inputs.dry_run != 'true'
+        if: steps.diff.outputs.changed == 'true' && github.event.inputs.dry_run != 'true'
         run: cmp movies.json app/src/main/assets/movies.json
 
       - name: Post-optimization strict audit gate
-        if: github.event.inputs.dry_run != 'true'
+        if: steps.diff.outputs.changed == 'true' && github.event.inputs.dry_run != 'true'
         run: python3 scripts/merchandise.py audit --strict
 
       - name: Create Pull Request
-        if: github.event.inputs.dry_run != 'true'
+        if: steps.diff.outputs.changed == 'true' && github.event.inputs.dry_run != 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if git diff --quiet movies.json app/src/main/assets/movies.json merchandising/history.json; then
-            echo "No catalog changes to open a PR for."
-            exit 0
-          fi
-
           DATE_STR=$(date -u +%Y-%m-%d)
-          BRANCH="merchandising/refresh-${DATE_STR}"
+          BRANCH="merchandising/autopilot-${DATE_STR}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add movies.json app/src/main/assets/movies.json merchandising/history.json
-          git commit -m "chore(merchandising): refresh homepage catalog (${DATE_STR})"
+          git add movies.json app/src/main/assets/movies.json merchandising/history.json merchandising/denylist.json
+          git commit -m "chore(catalog): daily autopilot sweep & refresh (${DATE_STR})"
           git push -u origin "$BRANCH" --force
 
           EXISTING=$(gh pr list --head "$BRANCH" --state open --json number -q '.[0].number // empty')
@@ -92,7 +113,7 @@ jobs:
             gh pr edit "$EXISTING" --body-file /tmp/merchandising_pr_body.md
           else
             gh pr create \
-              --title "chore(merchandising): refresh homepage (${DATE_STR})" \
+              --title "chore(catalog): daily autopilot sweep & refresh (${DATE_STR})" \
               --body-file /tmp/merchandising_pr_body.md \
               --base main \
               --head "$BRANCH"
