@@ -1,0 +1,32 @@
+name: Catalog Playability Gate
+
+on:
+  pull_request:
+    paths:
+      - "movies.json"
+      - "app/src/main/assets/movies.json"
+      - "merchandising/denylist.json"
+
+jobs:
+  catalog-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Verify dual catalog files are byte-identical
+        run: cmp movies.json app/src/main/assets/movies.json
+
+      - name: Run merchandising unit tests
+        run: python3 -m unittest scripts/test_merchandise.py -v
+
+      - name: Verify all catalog videos are playable and not denylisted
+        run: python3 scripts/merchandise.py verify --scope all
+
+      - name: Strict homepage merchandising audit
+        run: python3 scripts/merchandise.py audit --strict --full-live

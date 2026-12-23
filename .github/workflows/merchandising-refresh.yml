@@ -1,0 +1,99 @@
+name: Homepage Merchandising Refresh
+
+on:
+  schedule:
+    # Runs every 3 days at 04:00 UTC (09:30 IST) — opens a verified PR for 1-click OTA merge
+    - cron: "0 4 */3 * *"
+  workflow_dispatch:
+    inputs:
+      rotate_new_this_week:
+        description: "Force a fresh 12-slot New This Week rotation (otherwise follows 7-day notification cadence)"
+        type: boolean
+        default: false
+      prune_broken:
+        description: "Prune any videos that fail live YouTube embed verification and deduplicate titles"
+        type: boolean
+        default: true
+      fix_posters:
+        description: "Self-heal broken poster URLs (Wikimedia 403 / 404 maxresdefault)"
+        type: boolean
+        default: true
+      dry_run:
+        description: "Preview only (do not open a PR)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merchandise-refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run merchandising engine unit tests
+        run: python3 -m unittest scripts/test_merchandise.py -v
+
+      - name: Run merchandising optimization & live YouTube verification
+        id: optimize
+        run: |
+          FLAGS="--apply"
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            FLAGS="--dry-run"
+          fi
+          if [ "${{ github.event.inputs.rotate_new_this_week }}" = "true" ]; then
+            FLAGS="$FLAGS --rotate-new-this-week"
+          fi
+          if [ "${{ github.event.inputs.prune_broken }}" != "false" ]; then
+            FLAGS="$FLAGS --prune-broken"
+          fi
+          if [ "${{ github.event.inputs.fix_posters }}" != "false" ]; then
+            FLAGS="$FLAGS --fix-posters"
+          fi
+          python3 scripts/merchandise.py optimize $FLAGS --pr-body-out /tmp/merchandising_pr_body.md
+
+      - name: Verify dual catalog byte-identity
+        if: github.event.inputs.dry_run != 'true'
+        run: cmp movies.json app/src/main/assets/movies.json
+
+      - name: Post-optimization strict audit gate
+        if: github.event.inputs.dry_run != 'true'
+        run: python3 scripts/merchandise.py audit --strict
+
+      - name: Create Pull Request
+        if: github.event.inputs.dry_run != 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet movies.json app/src/main/assets/movies.json merchandising/history.json; then
+            echo "No catalog changes to open a PR for."
+            exit 0
+          fi
+
+          DATE_STR=$(date -u +%Y-%m-%d)
+          BRANCH="merchandising/refresh-${DATE_STR}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B "$BRANCH"
+          git add movies.json app/src/main/assets/movies.json merchandising/history.json
+          git commit -m "chore(merchandising): refresh homepage catalog (${DATE_STR})"
+          git push -u origin "$BRANCH" --force
+
+          EXISTING=$(gh pr list --head "$BRANCH" --state open --json number -q '.[0].number // empty')
+          if [ -n "$EXISTING" ]; then
+            gh pr edit "$EXISTING" --body-file /tmp/merchandising_pr_body.md
+          else
+            gh pr create \
+              --title "chore(merchandising): refresh homepage (${DATE_STR})" \
+              --body-file /tmp/merchandising_pr_body.md \
+              --base main \
+              --head "$BRANCH"
+          fi

@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "blockedYoutubeIds": {
+    "wxACZGfbK9w": {
+      "movieId": "rkd_satyabhama_2024",
+      "title": "Satyabhama",
+      "channel": "RKD Studios",
+      "reason": "embed=UNPLAYABLE playableInEmbed=False",
+      "blockedAt": "2026-12-23"
+    },
+    "0R2WhAztg5M": {
+      "movieId": "rkd_double_trouble_2022",
+      "title": "Double Trouble",
+      "channel": "RKD Studios",
+      "reason": "embed=UNPLAYABLE playableInEmbed=False",
+      "blockedAt": "2026-12-23"
+    },
+    "CeR-xk7jQ3s": {
+      "movieId": "rkd_inspector_vikram_2021",
+      "title": "Inspector Vikram",
+      "channel": "RKD Studios",
+      "reason": "embed=UNPLAYABLE playableInEmbed=False",
+      "blockedAt": "2026-12-23"
+    },
+    "0raE72NeTmM": {
+      "movieId": "ultra_1947_earth_1998",
+      "title": "1947 Earth",
+      "channel": "Ultra Bollywood",
+      "reason": "embed=UNPLAYABLE playableInEmbed=False",
+      "blockedAt": "2026-12-23"
+    },
+    "M4K-_rM6NqM": {
+      "movieId": "rkd_falaknuma_das_2019",
+      "title": "Falaknuma Das",
+      "channel": "RKD Studios",
+      "reason": "embed=UNPLAYABLE playableInEmbed=False",
+      "blockedAt": "2026-12-23"
+    },
+    "zsV6Twr2AL8": {
+      "movieId": "ultra_mr_bechara_1996",
+      "title": "Mr. Bechara",
+      "channel": "Ultra Movie Parlour",
+      "reason": "embed=UNPLAYABLE playableInEmbed=False",
+      "blockedAt": "2026-12-23"
+    },
+    "ZTc4zhwVsIQ": {
+      "movieId": "rkd_qaidi_the_jail_break_2017",
+      "title": "Qaidi (The Jail Break)",
+      "channel": "RKD Studios",
+      "reason": "embed=UNPLAYABLE playableInEmbed=False",
+      "blockedAt": "2026-12-23"
+    },
+    "0s1MjwIFyIA": {
+      "movieId": "ultra_henna_1991",
+      "title": "Henna",
+      "channel": "Ultra Bollywood",
+      "reason": "oEmbed HTTP 401 (embed disabled)",
+      "blockedAt": "2026-12-23"
+    },
+    "6fJW6qxXN6M": {
+      "movieId": "ultra_rehnaa_hai_terre_dil_mein_2001",
+      "title": "Rehnaa Hai Terre Dil Mein",
+      "channel": "Ultra Movie Parlour",
+      "reason": "oEmbed HTTP 401 (embed disabled)",
+      "blockedAt": "2026-12-23"
+    },
+    "D4dsSqRuQsg": {
+      "movieId": "rajshri_nadiya_ke_paar_1982",
+      "title": "Nadiya Ke Paar",
+      "channel": "Rajshri",
+      "reason": "oEmbed HTTP 401 (embed disabled)",
+      "blockedAt": "2026-12-23"
+    },
+    "dx_UJ4S2EAg": {
+      "movieId": "ultra_the_hero_2003",
+      "title": "The Hero: Love Story of a Spy",
+      "channel": "Ultra Movie Parlour",
+      "reason": "oEmbed HTTP 401 (embed disabled)",
+      "blockedAt": "2026-12-23"
+    },
+    "mA2gIMjik0k": {
+      "movieId": "ultra_ghazab_1982",
+      "title": "Ghazab",
+      "channel": "Ultra Movie Parlour",
+      "reason": "oEmbed HTTP 401 (embed disabled)",
+      "blockedAt": "2026-12-23"
+    },
+    "DR_Fd5n9OxQ": {
+      "movieId": "ultra_loafer_1973",
+      "title": "Loafer",
+      "channel": "Ultra Movie Parlour",
+      "reason": "oEmbed HTTP 401 (embed disabled)",
+      "blockedAt": "2026-12-23"
+    },
+    "jkbih8vdhrc": {
+      "movieId": "ultra_bahu_begum_1967",
+      "title": "Bahu Begum",
+      "channel": "Ultra Movie Parlour",
+      "reason": "oEmbed HTTP 401 (embed disabled)",
+      "blockedAt": "2026-12-23"
+    }
+  }
+}

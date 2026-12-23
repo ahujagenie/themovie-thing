@@ -1,0 +1,169 @@
+{
+  "version": 1,
+  "cadence": {
+    "homepageRefreshDays": 3,
+    "newThisWeekRefreshDays": 7,
+    "heroCooldownCycles": 3,
+    "newThisWeekCooldownCycles": 3,
+    "categoryFrontAnchorCount": 2,
+    "categoryFrontWindowSize": 10,
+    "categoryRotatePoolSize": 25
+  },
+  "hero": {
+    "count": 5,
+    "minRating": 7.0,
+    "leadMinRating": 7.5,
+    "maxPerCategory": 1,
+    "maxPerChannelFamily": 2,
+    "maxPerLeadActor": 1,
+    "preferLeadCategories": [
+      "🔥 South Action (Hindi Dubbed)",
+      "😂 Bollywood Comedy Dhamaka",
+      "⚡ 90s Action & Thrillers"
+    ],
+    "slotCategoryPreference": [
+      "🔥 South Action (Hindi Dubbed)",
+      "😂 Bollywood Comedy Dhamaka",
+      "⚡ 90s Action & Thrillers",
+      "❤️ Family & Evergreen Romance",
+      "👑 Vintage Bollywood Classics"
+    ],
+    "requireHdPoster": true,
+    "allowTier3Channels": false
+  },
+  "newThisWeek": {
+    "count": 12,
+    "minRating": 6.5,
+    "leadMinRating": 7.4,
+    "maxPerChannelFamily": 4,
+    "maxPerLeadActor": 2,
+    "requireHdPosterForLead": true,
+    "allowTier3Channels": false,
+    "categoryQuota": {
+      "🔥 South Action (Hindi Dubbed)": 4,
+      "😂 Bollywood Comedy Dhamaka": 2,
+      "❤️ Family & Evergreen Romance": 2,
+      "⚡ 90s Action & Thrillers": 2,
+      "👑 Vintage Bollywood Classics": 2
+    }
+  },
+  "categoryFrontWindow": {
+    "noHeroOverlapTopN": 3,
+    "noDuplicateLeadActorWindow": 4,
+    "avoidTier3InTopN": 5
+  },
+  "weights": {
+    "rating": 0.35,
+    "channelReliability": 0.15,
+    "eraFit": 0.15,
+    "starPower": 0.15,
+    "posterQuality": 0.10,
+    "freshness": 0.10
+  },
+  "channelTiers": {
+    "tier1": [
+      "Goldmines",
+      "Goldmines Movies",
+      "Goldmines Telefilms",
+      "Goldmines Bollywood",
+      "Goldmines Housefull",
+      "Goldmines Action",
+      "Goldmines Premiere",
+      "RKD Studios",
+      "Shemaroo Comedy",
+      "Luv Films",
+      "Ishtar Movies",
+      "Eagle Home Entertainments"
+    ],
+    "tier2": [
+      "Shemaroo",
+      "Shemaroo Movies",
+      "Rajshri",
+      "NH Studioz"
+    ],
+    "tier3": [
+      "Ultra Movie Parlour",
+      "Ultra Bollywood",
+      "Cinekorn"
+    ]
+  },
+  "channelTierScores": {
+    "tier1": 1.0,
+    "tier2": 0.85,
+    "tier3": 0.40,
+    "unknown": 0.65
+  },
+  "categoryEraTargets": {
+    "🔥 South Action (Hindi Dubbed)": { "idealMin": 2015, "idealMax": 2026, "floor": 2005 },
+    "😂 Bollywood Comedy Dhamaka": { "idealMin": 2000, "idealMax": 2024, "floor": 1980 },
+    "❤️ Family & Evergreen Romance": { "idealMin": 1994, "idealMax": 2024, "floor": 1964 },
+    "⚡ 90s Action & Thrillers": { "idealMin": 1990, "idealMax": 2023, "floor": 1985 },
+    "👑 Vintage Bollywood Classics": { "idealMin": 1960, "idealMax": 1989, "floor": 1950 }
+  },
+  "starPower": {
+    "tierA": [
+      "allu arjun",
+      "yash",
+      "prabhas",
+      "ram charan",
+      "mahesh babu",
+      "jr. ntr",
+      "ntr jr",
+      "vijay",
+      "vijay sethupathi",
+      "dhanush",
+      "karthi",
+      "suriya",
+      "nani",
+      "shah rukh khan",
+      "salman khan",
+      "aamir khan",
+      "akshay kumar",
+      "ajay devgn",
+      "amitabh bachchan",
+      "hrithik roshan",
+      "govinda",
+      "shahid kapoor",
+      "rajesh khanna",
+      "dharmendra"
+    ],
+    "tierB": [
+      "ravi teja",
+      "chiranjeevi",
+      "ram pothineni",
+      "vishal",
+      "vikram",
+      "nithiin",
+      "bellamkonda",
+      "suniel shetty",
+      "sanjay dutt",
+      "anil kapoor",
+      "sunny deol",
+      "saif ali khan",
+      "paresh rawal",
+      "kartik aaryan",
+      "varun dhawan",
+      "john abraham",
+      "nana patekar",
+      "dev anand",
+      "dilip kumar",
+      "shashi kapoor",
+      "vinod khanna",
+      "madhuri dixit",
+      "kareena kapoor",
+      "kajol",
+      "samantha ruth prabhu",
+      "pooja hegde",
+      "rashmika mandanna",
+      "keerthy suresh",
+      "trisha krishnan"
+    ]
+  },
+  "validCategories": [
+    "🔥 South Action (Hindi Dubbed)",
+    "😂 Bollywood Comedy Dhamaka",
+    "❤️ Family & Evergreen Romance",
+    "⚡ 90s Action & Thrillers",
+    "👑 Vintage Bollywood Classics"
+  ]
+}
