@@ -1,0 +1,15 @@
+{
+  "_comment": "Editorial control plane for homepage merchandising. Edit pins, boosts, demotions, or blocklists without touching code.",
+  "pinnedHero": [],
+  "pinnedNewThisWeek": [],
+  "boostIds": {},
+  "demoteIds": {},
+  "excludeFromHeroIds": [],
+  "excludeFromNewThisWeekIds": [],
+  "seasonalTheme": {
+    "name": null,
+    "boostCategories": [],
+    "boostKeywords": [],
+    "boostPoints": 0.0
+  }
+}
