@@ -62,21 +62,21 @@ fun SplashScreen(
         launch {
             scale.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 800, easing = FastOutSlowInEasing)
+                animationSpec = tween(durationMillis = 400, easing = FastOutSlowInEasing)
             )
         }
         launch {
             alpha.animateTo(
                 targetValue = 1f,
-                animationSpec = tween(durationMillis = 700)
+                animationSpec = tween(durationMillis = 350)
             )
         }
-        delay(400)
+        delay(150)
         contentAlpha.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 600)
+            animationSpec = tween(durationMillis = 300)
         )
-        delay(800)
+        delay(300)
         onSplashFinished()
     }
 

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.hindimovies.app.data.model.Movie
+import com.hindimovies.app.data.model.NewThisWeek
 import com.hindimovies.app.data.repository.MovieRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -30,16 +31,18 @@ class HomeViewModel(private val repository: MovieRepository) : ViewModel() {
 
     private fun loadHomeData() {
         viewModelScope.launch {
-            val featured = repository.getFeaturedMovies()
-            val newThisWeek = repository.getNewThisWeek()
-            val grouped = repository.getMoviesGroupedByCategory()
+            repository.catalogFlow().collectLatest { catalog ->
+                val featured = repository.resolveFeaturedMovies(catalog)
+                val newThisWeek = NewThisWeek.resolve(catalog)
+                val grouped = repository.resolveMoviesGroupedByCategory(catalog)
 
-            _uiState.value = _uiState.value.copy(
-                featuredMovies = featured,
-                newThisWeek = newThisWeek,
-                categories = grouped,
-                isLoading = false
-            )
+                _uiState.value = _uiState.value.copy(
+                    featuredMovies = featured,
+                    newThisWeek = newThisWeek,
+                    categories = grouped,
+                    isLoading = false
+                )
+            }
         }
 
         viewModelScope.launch {

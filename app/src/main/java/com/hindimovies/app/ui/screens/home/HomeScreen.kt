@@ -1,15 +1,19 @@
 package com.hindimovies.app.ui.screens.home
 
 import android.Manifest
+import android.content.Intent
 import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.res.painterResource
 import com.hindimovies.app.R
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +44,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -49,8 +54,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import com.hindimovies.app.data.model.Movie
 import com.hindimovies.app.growth.NewMoviesNotificationManager
 import com.hindimovies.app.ui.components.AdBannerSlot
@@ -67,6 +75,7 @@ import com.hindimovies.app.ui.theme.SurfaceCard
 import com.hindimovies.app.ui.theme.TextMuted
 import com.hindimovies.app.ui.theme.TextPrimary
 import com.hindimovies.app.ui.theme.TextSecondary
+import com.hindimovies.app.util.findActivity
 
 @Composable
 fun HomeScreen(
@@ -78,9 +87,22 @@ fun HomeScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     var showDisclaimerDialog by remember { mutableStateOf(false) }
     var alertsEnabled by remember {
         mutableStateOf(NewMoviesNotificationManager.isEnabled(context))
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                alertsEnabled = NewMoviesNotificationManager.isEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
     }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -95,7 +117,24 @@ fun HomeScreen(
             Toast.makeText(context, "Weekly new movie alerts enabled", Toast.LENGTH_SHORT).show()
         } else {
             alertsEnabled = false
-            Toast.makeText(context, "Notification permission denied", Toast.LENGTH_SHORT).show()
+            val activity = context.findActivity()
+            val permanentlyDenied = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                activity != null &&
+                !ActivityCompat.shouldShowRequestPermissionRationale(
+                    activity,
+                    Manifest.permission.POST_NOTIFICATIONS
+                )
+            if (permanentlyDenied) {
+                Toast.makeText(context, "Enable notifications in app settings", Toast.LENGTH_SHORT).show()
+                try {
+                    val settingsIntent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    }
+                    context.startActivity(settingsIntent)
+                } catch (_: Exception) { }
+            } else {
+                Toast.makeText(context, "Notification permission denied", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -160,6 +199,8 @@ fun HomeScreen(
                     text = "Hindi Cinema Zone",
                     style = MaterialTheme.typography.titleLarge,
                     color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
                 IconButton(

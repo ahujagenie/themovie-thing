@@ -96,7 +96,7 @@ fun AppNavigation(
     }
     LaunchedEffect(notificationMovieId) {
         val movieId = notificationMovieId ?: return@LaunchedEffect
-        if (repository.getMovieById(movieId) != null) {
+        if (repository.getMovieByIdSyncingIfMissing(movieId) != null) {
             navController.navigate(Screen.Detail.createRoute(movieId)) {
                 launchSingleTop = true
             }
@@ -107,11 +107,10 @@ fun AppNavigation(
         val pendingMovieId = com.hindimovies.app.growth.InstallReferrerManager(context)
             .consumePendingMovieId()
         // Open the referred title even if the user left Home while the Play
-        // Install Referrer lookup was still in flight. Requiring the Home
-        // route dropped the deep link after consumePendingMovieId() had
-        // already returned the movieId.
+        // Install Referrer lookup was still in flight, and sync remote catalog
+        // if the shared title was added OTA after this APK build.
         if (!pendingMovieId.isNullOrBlank() &&
-            repository.getMovieById(pendingMovieId) != null
+            repository.getMovieByIdSyncingIfMissing(pendingMovieId) != null
         ) {
             navController.navigate(Screen.Detail.createRoute(pendingMovieId)) {
                 launchSingleTop = true

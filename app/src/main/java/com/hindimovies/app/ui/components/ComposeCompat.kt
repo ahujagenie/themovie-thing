@@ -16,15 +16,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
- * Compose BOM 2024.06 exposes [animateItemPlacement], not `animateItem`.
- * These wrappers keep lazy-item placement animation on that foundation version.
- * Call them as `animateItem()` inside a lazy item or grid scope.
+ * Delegates to Compose Foundation's `LazyItemScope.animateItem()` /
+ * `LazyGridItemScope.animateItem()` (Foundation 1.7+ removed `animateItemPlacement`).
+ * Callers keep using `animateItem()` inside a lazy item or grid scope.
  */
-@OptIn(ExperimentalFoundationApi::class)
-fun LazyItemScope.animateItem(): Modifier = Modifier.animateItemPlacement()
+fun LazyItemScope.animateItem(): Modifier = Modifier.animateItem()
 
-@OptIn(ExperimentalFoundationApi::class)
-fun LazyGridItemScope.animateItem(): Modifier = Modifier.animateItemPlacement()
+fun LazyGridItemScope.animateItem(): Modifier = Modifier.animateItem()
 
 /**
  * Top-level [AnimatedVisibility] overloads. Calling the animation API from a

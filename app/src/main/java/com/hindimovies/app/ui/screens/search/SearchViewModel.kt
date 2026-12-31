@@ -86,6 +86,8 @@ class SearchViewModel(private val repository: MovieRepository) : ViewModel() {
         initialValue = SearchUiState()
     )
 
+    private var catalogJob: kotlinx.coroutines.Job? = null
+
     init {
         loadCatalog()
     }
@@ -99,18 +101,24 @@ class SearchViewModel(private val repository: MovieRepository) : ViewModel() {
     }
 
     fun retry() {
+        repository.refreshCatalog()
         loadCatalog()
     }
 
     private fun loadCatalog() {
-        viewModelScope.launch {
+        catalogJob?.cancel()
+        catalogJob = viewModelScope.launch {
             isLoading.value = true
             loadError.value = null
             try {
-                allMovies.value = repository.getAllMovies()
+                repository.catalogFlow().collect { catalog ->
+                    allMovies.value = catalog.movies
+                    isLoading.value = false
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 loadError.value = "Couldn't load movies. Check your connection and try again."
-            } finally {
                 isLoading.value = false
             }
         }
