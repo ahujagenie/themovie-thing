@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "lastOptimizedAt": "2026-12-23T23:48:52.617269+00:00",
-  "lastNewThisWeekRotatedAt": "2026-12-23T23:29:51.219411+00:00",
-  "cycleCount": 2,
+  "lastOptimizedAt": "2026-12-31T10:06:02.280039+00:00",
+  "lastNewThisWeekRotatedAt": "2026-12-31T10:06:02.280039+00:00",
+  "cycleCount": 3,
   "cycles": [
     {
       "cycleNumber": 1,
@@ -189,6 +189,100 @@
       },
       "addedCount": 6,
       "removedCount": 0
+    },
+    {
+      "cycleNumber": 3,
+      "date": "2026-12-31",
+      "timestamp": "2026-12-31T10:06:02.280039+00:00",
+      "scoreBefore": 90.0,
+      "scoreAfter": 98.5,
+      "leadHeroCategory": "⚡ 90s Action & Thrillers",
+      "newThisWeekMode": "full_rotation",
+      "heroIds": [
+        "ishtar_khiladi_1992",
+        "goldmines_son_of_satyamurthy",
+        "shemaroomovies_badhaai_ho_2018",
+        "goldmines_mahanati_2018",
+        "shemaroomovies_guide_1965"
+      ],
+      "newThisWeekIds": [
+        "goldmines_96_2018",
+        "goldmines_dj_2017",
+        "shemaroo_phir_hera_pheri_2006",
+        "shemaroomovies_super_30_2019",
+        "rkd_raid_2018",
+        "shemaroo_trishul_1978",
+        "goldmines_doctor_2021",
+        "shemaroo_kamaal_dhamaal_malamaal_2012",
+        "nh_sarkar_2005",
+        "nh_mere_apne_1971",
+        "goldmines_mersal_2017",
+        "rkd_dashing_cm_bharath_2018"
+      ],
+      "categoryTop10": {
+        "🔥 South Action (Hindi Dubbed)": [
+          "goldmines_dj_2017",
+          "goldmines_kgf_2018",
+          "goldmines_theri_2016",
+          "goldmines_yevadu_2014",
+          "goldmines_sabse_badhkar_hum_2_2013",
+          "goldmines_son_of_satyamurthy",
+          "goldmines_super_khiladi_3_2016",
+          "ultra_viduthalai_2023",
+          "goldtele_ghayal_khiladi_2017",
+          "goldmines_sarrainodu_2016"
+        ],
+        "😂 Bollywood Comedy Dhamaka": [
+          "shemaroo_phir_hera_pheri_2006",
+          "luv_pyaar_ka_punchnama_2_2015",
+          "shemaroo_kamaal_dhamaal_malamaal_2012",
+          "shemaroomovies_badhaai_ho_2018",
+          "shemaroocomedy_bhagam_bhag_2006",
+          "shemaroomovies_de_de_pyaar_de_2019",
+          "ultra_hungama_2003",
+          "luv_pyaar_ka_punchnama_2011",
+          "shemaroo_housefull2_2012",
+          "nh_all_the_best_2009"
+        ],
+        "❤️ Family & Evergreen Romance": [
+          "goldmines_96_2018",
+          "rajshri_hum_saath_saath_hain_1999",
+          "shemaroomovies_super_30_2019",
+          "goldmines_mahanati_2018",
+          "goldmines_sooryavansham_1999",
+          "shemaroomovies_raja_hindustani_1996",
+          "rkd_sarfira_2024",
+          "cinekorn_oh_my_kadavule_2020",
+          "nh_baghban_2003",
+          "goldmines_uppena_2021"
+        ],
+        "⚡ 90s Action & Thrillers": [
+          "ishtar_baazigar_1993",
+          "rkd_raid_2018",
+          "rkd_a_thursday_2022",
+          "nh_shootout_at_lokhandwala_2007",
+          "luv_vadh_2022",
+          "ultra_sarfarosh_1999",
+          "ultra_mp_nayak_2001",
+          "nh_krantiveer_1994",
+          "ultra_khamoshi_1996",
+          "nh_sarkar_2005"
+        ],
+        "👑 Vintage Bollywood Classics": [
+          "shemaroo_anand_1971",
+          "shemaroo_trishul_1978",
+          "shemaroo_aakrosh_1980",
+          "nh_waqt_1965",
+          "nh_kisi_se_na_kehna_1983",
+          "ultra_deewaar_1975",
+          "shemaroomovies_avtaar_1983",
+          "goldmines_gharaonda_1977",
+          "rajshri_kitaab_1977",
+          "nh_khud_daar_1982"
+        ]
+      },
+      "addedCount": 0,
+      "removedCount": 1
     }
   ]
 }
