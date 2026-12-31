@@ -13,6 +13,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -52,7 +57,17 @@ class MovieRepository(private val context: Context) {
     private val catalogMutex = Mutex()
     @Volatile
     private var cachedCatalog: MovieCatalog? = null
+    private val catalogState = MutableStateFlow<MovieCatalog?>(null)
     private val repositoryScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+
+    /**
+     * Emits the immediately available local catalog, followed by any refreshed
+     * remote catalog once the background GitHub fetch completes.
+     */
+    fun catalogFlow(): Flow<MovieCatalog> = flow {
+        emit(getCatalog())
+        emitAll(catalogState.filterNotNull())
+    }.distinctUntilChanged()
 
     /**
      * Fast Stale-While-Revalidate catalog loading:
@@ -60,7 +75,7 @@ class MovieRepository(private val context: Context) {
      * 2. Immediately loads disk cache or bundled assets/movies.json (< 10ms)
      *    so the home screen renders instantly without blocking on network.
      * 3. Asynchronously checks GitHub in the background for remote catalog
-     *    updates and silently updates the disk cache for future launches.
+     *    updates and publishes any fresh catalog to active observers.
      */
     suspend fun getCatalog(): MovieCatalog = withContext(Dispatchers.IO) {
         cachedCatalog?.let { return@withContext it }
@@ -71,6 +86,7 @@ class MovieRepository(private val context: Context) {
             // Immediate local load: last saved disk cache or bundled catalog
             val local = readDiskCache() ?: readBundledCatalog()
             cachedCatalog = local
+            catalogState.value = local
 
             // Asynchronous background check for remote updates
             repositoryScope.launch {
@@ -78,6 +94,7 @@ class MovieRepository(private val context: Context) {
                     fetchRemoteCatalog()?.let { fresh ->
                         catalogMutex.withLock {
                             cachedCatalog = fresh
+                            catalogState.value = fresh
                         }
                     }
                 } catch (e: Exception) {
@@ -96,12 +113,13 @@ class MovieRepository(private val context: Context) {
 
     /**
      * Fetches the remote catalog directly and updates in-memory and disk caches.
-     * Used by background workers to detect newly added New This Week titles.
+     * Used by background workers and deep-link fallbacks to detect OTA-added titles.
      */
     suspend fun syncRemoteCatalog(): MovieCatalog? = withContext(Dispatchers.IO) {
         val fresh = fetchRemoteCatalog() ?: return@withContext null
         catalogMutex.withLock {
             cachedCatalog = fresh
+            catalogState.value = fresh
         }
         fresh
     }
@@ -187,7 +205,10 @@ class MovieRepository(private val context: Context) {
      * 4. First movies in the catalog.
      */
     suspend fun getFeaturedMovies(limit: Int = 5): List<Movie> {
-        val catalog = getCatalog()
+        return resolveFeaturedMovies(getCatalog(), limit)
+    }
+
+    fun resolveFeaturedMovies(catalog: MovieCatalog, limit: Int = 5): List<Movie> {
         val configuredIds = catalog.config.featuredMovieIds.takeIf { it.isNotEmpty() }
             ?: listOfNotNull(catalog.config.featuredMovieId)
         if (configuredIds.isNotEmpty()) {
@@ -212,7 +233,10 @@ class MovieRepository(private val context: Context) {
      * Groups movies by category, respecting the curated category order from config.
      */
     suspend fun getMoviesGroupedByCategory(): Map<String, List<Movie>> {
-        val catalog = getCatalog()
+        return resolveMoviesGroupedByCategory(getCatalog())
+    }
+
+    fun resolveMoviesGroupedByCategory(catalog: MovieCatalog): Map<String, List<Movie>> {
         val allMovies = catalog.movies
         val configuredOrder = catalog.config.categoryOrder
 
@@ -237,6 +261,18 @@ class MovieRepository(private val context: Context) {
 
     suspend fun getMovieById(movieId: String): Movie? {
         return getAllMovies().find { it.id == movieId }
+    }
+
+    /**
+     * Resolves a movie id from the local catalog first, and if missing (e.g. a
+     * newly added OTA title opened via Play Install Referrer or notification on
+     * a fresh install), forces a remote catalog sync before giving up.
+     */
+    suspend fun getMovieByIdSyncingIfMissing(movieId: String): Movie? {
+        if (movieId.isBlank()) return null
+        getMovieById(movieId)?.let { return it }
+        val fresh = syncRemoteCatalog() ?: return null
+        return fresh.movies.find { it.id == movieId }
     }
 
     suspend fun getMovieByYoutubeId(youtubeId: String): Movie? {

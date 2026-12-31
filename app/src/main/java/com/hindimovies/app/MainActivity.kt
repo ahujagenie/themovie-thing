@@ -39,13 +39,13 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             HindiMoviesTheme {
-                var showSplash by rememberSaveable { mutableStateOf(true) }
+                var showSplash by rememberSaveable { mutableStateOf(pendingNotificationMovieId == null) }
 
                 AnimatedContent(
                     targetState = showSplash,
                     transitionSpec = {
-                        fadeIn(animationSpec = tween(450)) togetherWith
-                                fadeOut(animationSpec = tween(450))
+                        fadeIn(animationSpec = tween(250)) togetherWith
+                                fadeOut(animationSpec = tween(250))
                     },
                     label = "SplashToHomeTransition"
                 ) { isSplash ->

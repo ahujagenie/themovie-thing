@@ -101,6 +101,7 @@ import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.PlayerConstan
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.YouTubePlayer
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.listeners.AbstractYouTubePlayerListener
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.options.IFramePlayerOptions
+import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.utils.loadOrCueVideo
 import com.pierfrancescosoffritti.androidyoutubeplayer.core.player.views.YouTubePlayerView
 
 @Composable
@@ -148,9 +149,26 @@ fun PlayerScreen(
     var youTubePlayerRef by remember { mutableStateOf<YouTubePlayer?>(null) }
     var lastLoadedVideoId by remember { mutableStateOf<String?>(null) }
     var isOnline by remember { mutableStateOf(isDeviceOnline(context)) }
+    // Once the player has been mounted, keep it alive across brief mobile/Wi-Fi
+    // handoffs instead of tearing it down and restarting the movie from 0:00.
+    var hasMountedPlayer by rememberSaveable { mutableStateOf(isOnline) }
+    var showOfflineBanner by remember { mutableStateOf(false) }
 
-    // Live connectivity: flip to offline/online if the network drops or
-    // returns mid-playback instead of only checking once at entry.
+    LaunchedEffect(isOnline) {
+        if (isOnline) {
+            hasMountedPlayer = true
+            showOfflineBanner = false
+        } else if (hasMountedPlayer) {
+            // Debounce brief 4G/5G/Wi-Fi transitions before showing an offline pill.
+            delay(1500)
+            if (!isOnline) {
+                showOfflineBanner = true
+            }
+        }
+    }
+
+    // Live connectivity: track offline/online transitions without destroying
+    // active playback on brief signal handoffs.
     DisposableEffect(context) {
         val cm = context.getSystemService(android.content.Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager
         if (cm == null) {
@@ -223,11 +241,8 @@ fun PlayerScreen(
         }
     }
 
-    // First back press exits manual fullscreen; second (now portrait) pops.
-    // Sensor rotation is intentionally NOT treated as fullscreen: the app is
-    // manifest portrait-locked, so physical rotation never changes layout and
-    // can never leak a landscape lock onto Home (the reported bug).
-    BackHandler(enabled = isFullscreen) {
+    // First back press exits manual fullscreen or landscape; second (now portrait) pops.
+    BackHandler(enabled = isFullscreen || isLandscape) {
         val act = resolveActivity()
         act?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         isFullscreen = false
@@ -354,7 +369,7 @@ fun PlayerScreen(
         return
     }
 
-    if (!isOnline) {
+    if (!isOnline && !hasMountedPlayer) {
         Column(
             modifier = modifier
                 .fillMaxSize()
@@ -393,7 +408,9 @@ fun PlayerScreen(
 
             com.hindimovies.app.ui.components.NoInternetState(
                 onRetry = {
-                    isOnline = isDeviceOnline(context)
+                    val online = isDeviceOnline(context)
+                    isOnline = online
+                    if (online) hasMountedPlayer = true
                 }
             )
         }
@@ -487,7 +504,7 @@ fun PlayerScreen(
                                 nativeViewHolder.view = this
                                 enableAutomaticInitialization = false
 
-                                val iFramePlayerOptions = IFramePlayerOptions.Builder()
+                                val iFramePlayerOptions = IFramePlayerOptions.Builder(ctx)
                                     .controls(1)
                                     .fullscreen(0)
                                     .build()
@@ -501,9 +518,9 @@ fun PlayerScreen(
                                             isLoading = false
                                             isTimeout = false
                                             try {
-                                                youTubePlayer.loadVideo(initialId, 0f)
+                                                youTubePlayer.loadOrCueVideo(lifecycleOwner.lifecycle, initialId, 0f)
                                             } catch (e: Exception) {
-                                                Log.e("PlayerScreen", "loadVideo failed, falling back to web", e)
+                                                Log.e("PlayerScreen", "loadOrCueVideo failed, falling back to web", e)
                                                 watchSession.onPlaybackError()
                                                 useDirectEmbed = true
                                             }
@@ -568,9 +585,9 @@ fun PlayerScreen(
                                 isTimeout = false
                                 lastLoadedVideoId = safeId
                                 try {
-                                    player.loadVideo(safeId, 0f)
+                                    player.loadOrCueVideo(lifecycleOwner.lifecycle, safeId, 0f)
                                 } catch (e: Exception) {
-                                    Log.e("PlayerScreen", "loadVideo on update failed, falling back to web", e)
+                                    Log.e("PlayerScreen", "loadOrCueVideo on update failed, falling back to web", e)
                                     watchSession.onPlaybackError()
                                     useDirectEmbed = true
                                 }
@@ -628,25 +645,6 @@ fun PlayerScreen(
                         }
                     }
                 }
-                if (isFullscreen || isLandscape) {
-                    IconButton(
-                        onClick = toggleFullscreen,
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .statusBarsPadding()
-                            .displayCutoutPadding()
-                            .padding(start = 16.dp, top = 8.dp)
-                            .size(44.dp)
-                            .background(Color.Black.copy(alpha = 0.7f), CircleShape)
-                            .border(1.dp, SurfaceBorder, CircleShape)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.FullscreenExit,
-                            contentDescription = "Exit Fullscreen",
-                            tint = Color.White
-                        )
-                    }
-                }
             } else {
                 // In-player error banner
                 Column(
@@ -683,6 +681,52 @@ fun PlayerScreen(
                     ) {
                         Text("Watch Now on YouTube", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
+                }
+            }
+
+            if (isFullscreen || isLandscape) {
+                IconButton(
+                    onClick = toggleFullscreen,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .statusBarsPadding()
+                        .displayCutoutPadding()
+                        .padding(start = 16.dp, top = 8.dp)
+                        .size(44.dp)
+                        .background(Color.Black.copy(alpha = 0.7f), CircleShape)
+                        .border(1.dp, SurfaceBorder, CircleShape)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.FullscreenExit,
+                        contentDescription = "Exit Fullscreen",
+                        tint = Color.White
+                    )
+                }
+            }
+
+            if (showOfflineBanner) {
+                Row(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = 10.dp)
+                        .background(Color.Black.copy(alpha = 0.85f), RoundedCornerShape(20.dp))
+                        .border(1.dp, AccentGold.copy(alpha = 0.5f), RoundedCornerShape(20.dp))
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Warning,
+                        contentDescription = null,
+                        tint = AccentGold,
+                        modifier = Modifier.size(14.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        text = "Connection lost — waiting to reconnect",
+                        color = TextPrimary,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Medium
+                    )
                 }
             }
         }
@@ -1029,9 +1073,19 @@ private fun DirectYouTubeWebView(
                 webViewClient = object : WebViewClient() {
                     override fun shouldOverrideUrlLoading(view: WebView?, request: android.webkit.WebResourceRequest?): Boolean {
                         val url = request?.url?.toString().orEmpty()
-                        // Keep the nocookie embed inline; open anything else externally
-                        // so taps can't trap the user inside the small player frame.
-                        if (url.contains("youtube-nocookie.com/embed") || url == "about:blank" || url.isBlank()) {
+                        // Keep YouTube embed frames inline.
+                        if (url.contains("youtube-nocookie.com/embed") ||
+                            url.contains("youtube.com/embed") ||
+                            url == "about:blank" ||
+                            url.isBlank()
+                        ) {
+                            return false
+                        }
+                        // Never let background subframe redirects (ads, consent, auth)
+                        // yank the user out of the app without a user tap.
+                        val isMainFrame = request?.isForMainFrame == true
+                        val hasGesture = request?.hasGesture() == true
+                        if (!isMainFrame && !hasGesture) {
                             return false
                         }
                         return try {
@@ -1050,10 +1104,13 @@ private fun DirectYouTubeWebView(
                         error: android.webkit.WebResourceError?
                     ) {
                         super.onReceivedError(view, request, error)
-                        if (request?.isForMainFrame == true) {
+                        val url = request?.url?.toString().orEmpty()
+                        val isEmbedFrame = url.contains("youtube-nocookie.com/embed") ||
+                            url.contains("youtube.com/embed")
+                        if (request?.isForMainFrame == true || isEmbedFrame) {
                             Log.e(
                                 "PlayerScreen",
-                                "WebView main-frame error for: $initialId " +
+                                "WebView frame error for: $initialId " +
                                     "code=${error?.errorCode} desc=${error?.description}"
                             )
                             currentOnPlaybackFailed()
@@ -1081,11 +1138,12 @@ private fun DirectYouTubeWebView(
                         onLoaded()
                     }
                 }
+                val appOrigin = "https://${factoryContext.packageName}"
                 webViewHolder.view = this
                 lastLoadedId = initialId
                 loadDataWithBaseURL(
-                    "https://www.youtube-nocookie.com",
-                    buildYouTubeEmbedHtml(initialId),
+                    appOrigin,
+                    buildYouTubeEmbedHtml(initialId, appOrigin),
                     "text/html",
                     "UTF-8",
                     null
@@ -1098,13 +1156,14 @@ private fun DirectYouTubeWebView(
             if (lastLoadedId != safeId) {
                 Log.d("PlayerScreen", "WebView youtubeId changed $lastLoadedId -> $safeId, reloading")
                 lastLoadedId = safeId
+                val appOrigin = "https://${view.context.packageName}"
                 try {
                     view.stopLoading()
                 } catch (_: Exception) { }
                 try {
                     view.loadDataWithBaseURL(
-                        "https://www.youtube-nocookie.com",
-                        buildYouTubeEmbedHtml(safeId),
+                        appOrigin,
+                        buildYouTubeEmbedHtml(safeId, appOrigin),
                         "text/html",
                         "UTF-8",
                         null
@@ -1146,12 +1205,14 @@ private fun DirectYouTubeWebView(
     )
 }
 
-private fun buildYouTubeEmbedHtml(videoId: String): String {
+private fun buildYouTubeEmbedHtml(videoId: String, appOrigin: String): String {
+    val encodedOrigin = Uri.encode(appOrigin)
     return """
         <!DOCTYPE html>
         <html>
         <head>
             <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+            <meta name="referrer" content="strict-origin-when-cross-origin">
             <style>
                 * {
                     margin: 0;
@@ -1183,7 +1244,8 @@ private fun buildYouTubeEmbedHtml(videoId: String): String {
             <div class="video-container">
                 <iframe 
                     id="youtube-player"
-                    src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&playsinline=1&fs=1&rel=0&modestbranding=1&enablejsapi=1" 
+                    src="https://www.youtube-nocookie.com/embed/$videoId?autoplay=1&playsinline=1&fs=1&rel=0&enablejsapi=1&origin=$encodedOrigin" 
+                    referrerpolicy="strict-origin-when-cross-origin"
                     allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
                     allowfullscreen>
                 </iframe>
