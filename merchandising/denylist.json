@@ -98,6 +98,13 @@
       "channel": "Ultra Movie Parlour",
       "reason": "oEmbed HTTP 401 (embed disabled)",
       "blockedAt": "2026-12-23"
+    },
+    "oK-wFFn0FWA": {
+      "movieId": "cinekorn_khaidi_2017",
+      "title": "Khaidi No. 150",
+      "channel": "Cinekorn",
+      "reason": "oEmbed HTTP 404 (Not Found)",
+      "blockedAt": "2027-01-02"
     }
   }
 }
